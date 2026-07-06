@@ -2,7 +2,12 @@
 // UI components stay presentational; all matchmaking / WebRTC lives here.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GuestFilters } from "@/lib/guestSession";
-import { getGuestId } from "@/lib/guestSession";
+import {
+  getGuestId,
+  incrementChatsStarted,
+  pushInterestCombo,
+} from "@/lib/guestSession";
+
 import { Matchmaker, type MatchResult } from "@/services/matchmakingService";
 import {
   createSignalingAdapter,
