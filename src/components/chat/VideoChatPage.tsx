@@ -219,6 +219,9 @@ function ChatPhase({
 }
 
 function Landing({ onStart }: { onStart: () => void }) {
+  const [showSafety, setShowSafety] = useState(false);
+  const notice = (msg: string) => toast(msg);
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden px-6 pt-[max(3rem,env(safe-area-inset-top))]">
       <AuroraBackdrop />
@@ -240,27 +243,48 @@ function Landing({ onStart }: { onStart: () => void }) {
             Anonymous · 18+
           </p>
           <h1 className="mt-3 text-[2.75rem] font-semibold leading-[1.05] tracking-tight">
-            Meet people
+            Meet amazing
             <br />
-            around the world
+            people around
             <br />
-            <span className="text-white/50">instantly.</span>
+            <span className="text-white/50">the world.</span>
           </h1>
           <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/60">
-            A calm, guest-first way to have a real conversation with someone
-            new — no accounts, no noise.
+            One tap. A real conversation with someone new — no accounts, no
+            noise.
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <GlassButton size="lg" className="w-full" onClick={onStart}>
             Start Chatting
           </GlassButton>
-          <p className="text-center text-xs text-white/40">
-            By continuing, you confirm you're 18+ and agree to be respectful.
-          </p>
+          <div className="flex justify-center gap-5 text-[13px] text-white/45">
+            <button
+              onClick={() => setShowSafety(true)}
+              className="transition-colors hover:text-white/80"
+            >
+              Safety
+            </button>
+            <span className="text-white/15">·</span>
+            <button
+              onClick={() => notice("Community rules coming soon.")}
+              className="transition-colors hover:text-white/80"
+            >
+              Community Rules
+            </button>
+            <span className="text-white/15">·</span>
+            <button
+              onClick={() => notice("Privacy details coming soon.")}
+              className="transition-colors hover:text-white/80"
+            >
+              Privacy
+            </button>
+          </div>
         </div>
       </div>
+
+      {showSafety && <SafetyReminder onContinue={() => setShowSafety(false)} />}
     </div>
   );
 }
