@@ -21,6 +21,7 @@ import { AuroraBackdrop } from "./AuroraBackdrop";
 import { SafetyReminder } from "./SafetyReminder";
 import { PostChatScreen } from "./PostChatScreen";
 import { ReportModal } from "./ReportModal";
+import { MatchedTransition } from "./MatchedTransition";
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
