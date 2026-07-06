@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Flag, X } from "lucide-react";
 import { REPORT_REASONS } from "@/lib/safetyService";
 import { GlassButton } from "./GlassButton";
@@ -13,6 +13,15 @@ export function ReportModal({ open, onClose, onSubmit }: Props) {
   const [reason, setReason] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
