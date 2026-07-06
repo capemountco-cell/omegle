@@ -27,6 +27,7 @@ const SEARCH_MESSAGES = [
 // Thresholds (ms) for progressive reassurance during a slow search.
 const SLOW_MS = 20_000;
 const VERY_SLOW_MS = 45_000;
+const NO_MATCH_MS = 75_000;
 
 export function SearchingState({
   filters,
