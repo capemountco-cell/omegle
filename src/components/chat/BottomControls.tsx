@@ -72,16 +72,21 @@ function CtrlButton({
   active,
   danger,
   label,
+  haptic: hapticIntensity = "light",
 }: {
   children: React.ReactNode;
   onClick: () => void;
   active?: boolean;
   danger?: boolean;
   label: string;
+  haptic?: HapticIntensity;
 }) {
   return (
     <button
-      onClick={onClick}
+      onClick={() => {
+        haptic(hapticIntensity);
+        onClick();
+      }}
       aria-label={label}
       className={cn(
         "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition-all duration-200 active:scale-[0.94]",
