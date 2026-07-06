@@ -60,7 +60,7 @@ export function SearchingState({
   ];
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-black overflow-hidden">
+    <div className="relative flex min-h-dvh flex-col bg-black overflow-hidden">
       <LocalPreview
         stream={localStream}
         className="absolute inset-0 h-full w-full scale-110 opacity-30 blur-2xl"

@@ -84,7 +84,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
   const showRemote = !!remoteStream && state === "connected";
 
   return (
-    <div className="relative min-h-screen bg-black text-white overflow-hidden">
+    <div className="relative min-h-dvh bg-black text-white overflow-hidden">
       {/* Remote video */}
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-900 via-neutral-950 to-black">
         {showRemote ? (

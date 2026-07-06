@@ -113,7 +113,7 @@ export function VideoChatPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white antialiased">
+    <div className="min-h-dvh bg-black text-white antialiased">
       {phase === "landing" && <Landing onStart={startFlow} />}
       {phase === "permission" && <PermissionGate onGranted={onGranted} />}
       {phase === "setup" && (
@@ -194,7 +194,7 @@ function ChatPhase({
 
   if (ctx.state === "error") {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
         <h2 className="text-2xl font-semibold text-white">Connection error</h2>
         <p className="max-w-sm text-white/70">
           {ctx.errorMessage ?? "Something went wrong."}
@@ -229,7 +229,7 @@ function Landing({ onStart }: { onStart: () => void }) {
   const [info, setInfo] = useState<InfoTopic | null>(null);
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden px-6 pt-[max(3rem,env(safe-area-inset-top))]">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden px-6 pt-[max(3rem,env(safe-area-inset-top))]">
       <AuroraBackdrop />
 
       <div className="relative flex flex-1 flex-col justify-between animate-float-up">

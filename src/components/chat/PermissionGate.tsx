@@ -29,7 +29,7 @@ export function PermissionGate({ onGranted }: Props) {
   const requesting = status === "requesting";
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 text-center">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 text-center">
       <AuroraBackdrop />
       <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-6 animate-float-up">
         <div

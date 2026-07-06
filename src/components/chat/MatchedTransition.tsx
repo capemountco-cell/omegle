@@ -19,7 +19,7 @@ export function MatchedTransition({ match, connecting, searchStartedAt }: Props)
   const shared = match?.sharedInterests ?? [];
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-black px-6 text-center">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-black px-6 text-center">
       {/* soft celebratory glow */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-[110px] animate-aurora"
