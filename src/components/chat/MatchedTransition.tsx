@@ -1,10 +1,12 @@
 import { Globe2, Sparkles } from "lucide-react";
 import type { MatchResult } from "@/services/supabaseMatchmakingService";
+import { ConnectionHUD } from "./ConnectionHUD";
 
 interface Props {
   match: MatchResult | null;
   /** true once WebRTC negotiation has started but remote video hasn't arrived */
   connecting: boolean;
+  searchStartedAt: number | null;
 }
 
 /**
@@ -12,7 +14,7 @@ interface Props {
  * remote video frame. Purely visual — the underlying state machine advances
  * on its own; this screen just fades out when VideoCallView mounts.
  */
-export function MatchedTransition({ match, connecting }: Props) {
+export function MatchedTransition({ match, connecting, searchStartedAt }: Props) {
   const country = match?.peerFilters.country;
   const shared = match?.sharedInterests ?? [];
 
@@ -71,6 +73,10 @@ export function MatchedTransition({ match, connecting }: Props) {
         <p className="text-[13px] text-white/45">
           {connecting ? "Connecting…" : "Getting ready…"}
         </p>
+        <ConnectionHUD
+          state={connecting ? "connecting" : "matched"}
+          searchStartedAt={searchStartedAt}
+        />
       </div>
     </div>
   );

@@ -4,11 +4,13 @@ import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
+import { ConnectionHUD } from "./ConnectionHUD";
 
 interface Props {
   filters: GuestFilters;
   localStream: MediaStream | null;
   state: ChatState;
+  searchStartedAt: number | null;
   onCancel: () => void;
 }
 
@@ -23,6 +25,7 @@ export function SearchingState({
   filters,
   localStream,
   state,
+  searchStartedAt,
   onCancel,
 }: Props) {
   const [msgIdx, setMsgIdx] = useState(0);
@@ -106,7 +109,8 @@ export function SearchingState({
         </div>
       </div>
 
-      <div className="relative z-10 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 flex flex-col items-center gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <ConnectionHUD state={state} searchStartedAt={searchStartedAt} />
         <GlassButton
           variant="secondary"
           size="lg"

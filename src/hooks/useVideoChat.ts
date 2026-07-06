@@ -38,6 +38,7 @@ export interface ChatContext {
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   match: MatchResult | null;
+  searchStartedAt: number | null;
 }
 
 interface Args {
@@ -52,6 +53,7 @@ export function useVideoChat({ localStream, filters }: Args) {
     localStream: null,
     remoteStream: null,
     match: null,
+    searchStartedAt: null,
   });
 
   const matcherRef = useRef<SupabaseMatchmaker | null>(null);
@@ -171,6 +173,7 @@ export function useVideoChat({ localStream, filters }: Args) {
         localStream: currentStream,
         remoteStream: null,
         match: null,
+        searchStartedAt: Date.now(),
       });
 
       incrementChatsStarted();
