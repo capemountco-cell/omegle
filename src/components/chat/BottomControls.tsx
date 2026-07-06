@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { haptic, type HapticIntensity } from "@/lib/haptics";
 import { Flag, Mic, MicOff, SkipForward, Video, VideoOff, X } from "lucide-react";
 
 interface Props {
