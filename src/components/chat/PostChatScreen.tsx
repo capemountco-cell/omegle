@@ -63,7 +63,14 @@ export function PostChatScreen({
       </div>
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
-        <GlassButton size="lg" className="w-full" onClick={onFindNew}>
+        <GlassButton
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            haptic("medium");
+            onFindNew();
+          }}
+        >
           <SkipForward className="h-4 w-4" strokeWidth={2.25} />
           Find someone new
         </GlassButton>
@@ -81,7 +88,10 @@ export function PostChatScreen({
           size="md"
           className="w-full text-white/60"
           disabled={!canReport}
-          onClick={onReport}
+          onClick={() => {
+            haptic("heavy");
+            onReport();
+          }}
         >
           <Flag className="h-4 w-4" strokeWidth={1.75} />
           Report user
