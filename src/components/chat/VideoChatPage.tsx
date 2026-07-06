@@ -23,6 +23,7 @@ import { SafetyReminder } from "./SafetyReminder";
 import { PostChatScreen } from "./PostChatScreen";
 import { ReportModal } from "./ReportModal";
 import { MatchedTransition } from "./MatchedTransition";
+import { InfoSheet, type InfoTopic } from "./InfoSheet";
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
