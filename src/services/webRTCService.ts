@@ -73,6 +73,23 @@ export class WebRTCSession {
     });
   }
 
+  /**
+   * Replace the outgoing video track without renegotiating. Used when the
+   * user switches camera mode (e.g. Privacy Mode -> Reveal) mid-call.
+   * Pass `null` to stop sending video.
+   */
+  async replaceVideoTrack(track: MediaStreamTrack | null) {
+    if (this.closed) return;
+    const sender = this.pc
+      .getSenders()
+      .find((s) => s.track?.kind === "video");
+    if (sender) {
+      await sender.replaceTrack(track);
+    } else if (track) {
+      this.pc.addTrack(track);
+    }
+  }
+
   private async handleSignal(msg: SignalMessage) {
     if (this.closed || msg.from !== this.opts.peerId) return;
     try {
