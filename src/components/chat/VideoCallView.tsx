@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Globe2, Loader2, UserRound } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
+import { incrementReportsSubmitted } from "@/lib/guestSession";
 import { submitReport } from "@/lib/safetyService";
 import { logReport } from "@/lib/reportService";
 import type { ChatContext } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
 import { BottomControls } from "./BottomControls";
 import { ReportModal } from "./ReportModal";
+import { Reactions } from "./Reactions";
+import { Icebreaker } from "./Icebreaker";
+
 
 
 interface Props {
@@ -63,12 +67,14 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
       notes,
       result,
     });
+    incrementReportsSubmitted();
     toast.success(
       "Report submitted. Thanks for helping keep the community safe.",
     );
     setReportOpen(false);
     onEnd();
   };
+
 
   const peerCountry = match?.peerFilters.country ?? "—";
   const peerAge = match?.peerFilters.ageRange ?? "—";
@@ -147,6 +153,14 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
       </div>
 
 
+      {/* Icebreaker + Reactions layer, floats above bottom controls */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-3 px-4">
+        {(state === "connecting" || state === "connected") && (
+          <Icebreaker shared={shared} resetKey={match?.peerId ?? "none"} />
+        )}
+        {state === "connected" && <Reactions />}
+      </div>
+
       <BottomControls
         muted={muted}
         cameraOff={cameraOff}
@@ -156,6 +170,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
         onReport={() => setReportOpen(true)}
         onEnd={onEnd}
       />
+
 
       <ReportModal
         open={reportOpen}

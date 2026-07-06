@@ -2,7 +2,12 @@
 // UI components stay presentational; all matchmaking / WebRTC lives here.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GuestFilters } from "@/lib/guestSession";
-import { getGuestId } from "@/lib/guestSession";
+import {
+  getGuestId,
+  incrementChatsStarted,
+  pushInterestCombo,
+} from "@/lib/guestSession";
+
 import { Matchmaker, type MatchResult } from "@/services/matchmakingService";
 import {
   createSignalingAdapter,
@@ -97,6 +102,10 @@ export function useVideoChat({ localStream, filters }: Args) {
         match: null,
       });
 
+      // Session memory: count started chats + remember interest combo.
+      incrementChatsStarted();
+      pushInterestCombo(currentFilters.interests);
+
       const matcher = new Matchmaker();
       matcherRef.current = matcher;
       const match = await matcher.findMatch({
@@ -104,6 +113,7 @@ export function useVideoChat({ localStream, filters }: Args) {
         filters: currentFilters,
         enqueuedAt: Date.now(),
       });
+
       if (matcherRef.current !== matcher) return; // cancelled
 
       setCtx((c) => ({
@@ -170,13 +180,14 @@ export function useVideoChat({ localStream, filters }: Args) {
 
   const end = useCallback(() => {
     teardown();
+    // Preserve `match` so the post-chat recap can show peer details.
     setCtx((c) => ({
       ...c,
       state: "ended",
       remoteStream: null,
-      match: null,
     }));
   }, [teardown]);
+
 
   const cancelSearch = useCallback(() => {
     teardown();
