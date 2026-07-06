@@ -125,11 +125,7 @@ export function FilterSetup({ initial, onStart }: Props) {
           onChange={(e) => update("ageConfirmed", e.target.checked)}
           className="mt-0.5 h-5 w-5 shrink-0 accent-white"
         />
-        <span className="flex items-center gap-2 leading-relaxed">
-          <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-white/60"
-            strokeWidth={1.75}
-          />
+        <span className="leading-relaxed">
           I confirm I am at least 18 years old.
         </span>
       </label>
