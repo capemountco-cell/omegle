@@ -4,11 +4,13 @@ import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
+import { ConnectionHUD } from "./ConnectionHUD";
 
 interface Props {
   filters: GuestFilters;
   localStream: MediaStream | null;
   state: ChatState;
+  searchStartedAt: number | null;
   onCancel: () => void;
 }
 
