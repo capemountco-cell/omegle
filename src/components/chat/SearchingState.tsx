@@ -62,7 +62,13 @@ export function SearchingState({ filters, localStream, state, onCancel }: Props)
             </span>
           ))}
         </div>
+
+        <p className="mt-4 max-w-xs text-xs text-white/40">
+          Demo mode · matching runs locally in your browser. Open a second tab
+          to pair with yourself.
+        </p>
       </div>
+
 
       <div className="relative z-10 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <GlassButton
