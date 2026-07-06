@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Sparkles, X } from "lucide-react";
+import { RefreshCw, Sparkles, X, UserSearch } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { haptic } from "@/lib/haptics";
@@ -27,6 +27,7 @@ const SEARCH_MESSAGES = [
 // Thresholds (ms) for progressive reassurance during a slow search.
 const SLOW_MS = 20_000;
 const VERY_SLOW_MS = 45_000;
+const NO_MATCH_MS = 75_000;
 
 export function SearchingState({
   filters,
@@ -64,6 +65,7 @@ export function SearchingState({
 
   const isSlow = elapsed >= SLOW_MS;
   const isVerySlow = elapsed >= VERY_SLOW_MS;
+  const noMatches = elapsed >= NO_MATCH_MS;
 
   const title = isVerySlow
     ? "Still looking for the right match"
@@ -88,6 +90,74 @@ export function SearchingState({
     haptic("medium");
     onRefresh();
   };
+
+  if (noMatches) {
+    return (
+      <div className="relative flex min-h-dvh flex-col bg-black overflow-hidden">
+        <LocalPreview
+          stream={localStream}
+          className="absolute inset-0 h-full w-full scale-110 opacity-20 blur-2xl"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/80 to-black" />
+
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center animate-float-up">
+          <div
+            className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl"
+            style={{ boxShadow: "var(--orbit-glow)" }}
+          >
+            <UserSearch className="h-7 w-7 text-white/80" strokeWidth={1.75} />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-2xl font-semibold tracking-tight text-white">
+              No matches right now
+            </h2>
+            <p className="mx-auto max-w-xs text-[15px] leading-relaxed text-white/60">
+              Nobody matching your filters is online at the moment. Try again in
+              a bit, or broaden your filters to reach more people.
+            </p>
+          </div>
+
+          <div className="flex max-w-sm flex-wrap justify-center gap-2">
+            {chips.map((c) => (
+              <span
+                key={c}
+                className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-medium text-white/70 backdrop-blur-xl"
+              >
+                {c}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <GlassButton size="lg" className="w-full" onClick={handleRefresh}>
+            <RefreshCw className="h-4 w-4" />
+            Try again
+          </GlassButton>
+          <div className="flex w-full gap-2">
+            <GlassButton
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={onAdjustFilters}
+            >
+              Adjust filters
+            </GlassButton>
+            <GlassButton
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={onCancel}
+            >
+              <X className="h-4 w-4" />
+              Cancel
+            </GlassButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-black overflow-hidden">

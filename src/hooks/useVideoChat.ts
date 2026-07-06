@@ -178,11 +178,13 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       }));
       return;
     }
-    if (busyRef.current) return;
+    // Always tear down any in-flight search/connection so callers (e.g. a
+    // "Refresh search" tap) can restart cleanly without waiting on the
+    // previous attempt.
+    teardown();
     busyRef.current = true;
 
     try {
-      teardown();
 
       const identity = await registerGuest(currentFilters);
       identityRef.current = identity;
