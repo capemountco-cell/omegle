@@ -33,7 +33,7 @@ export function SafetyReminder({ onContinue }: Props) {
             <ShieldCheck className="h-5 w-5 text-white/85" strokeWidth={1.75} />
           </div>
           <div>
-            <h3 className="text-lg font-semibold tracking-tight text-white">
+            <h3 id="safety-title" className="text-lg font-semibold tracking-tight text-white">
               Before you start
             </h3>
             <p className="text-xs text-white/50">A quick reminder.</p>
