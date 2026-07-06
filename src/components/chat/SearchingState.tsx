@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
@@ -11,14 +12,12 @@ interface Props {
   onCancel: () => void;
 }
 
-const LABELS: Partial<Record<ChatState, { title: string; sub: string }>> = {
-  searching: {
-    title: "Finding someone…",
-    sub: "Matching you with a great conversation.",
-  },
-  matched: { title: "Match found", sub: "Preparing your connection…" },
-  connecting: { title: "Connecting…", sub: "Establishing a secure link." },
-};
+const SEARCH_MESSAGES = [
+  "Searching nearby…",
+  "Searching globally…",
+  "Finding someone who shares your interests…",
+  "Preparing a secure connection…",
+];
 
 export function SearchingState({
   filters,
@@ -26,7 +25,29 @@ export function SearchingState({
   state,
   onCancel,
 }: Props) {
-  const label = LABELS[state] ?? LABELS.searching!;
+  const [msgIdx, setMsgIdx] = useState(0);
+
+  useEffect(() => {
+    if (state !== "searching" && state !== "idle") return;
+    const id = setInterval(
+      () => setMsgIdx((i) => (i + 1) % SEARCH_MESSAGES.length),
+      2000,
+    );
+    return () => clearInterval(id);
+  }, [state]);
+
+  const title =
+    state === "matched"
+      ? "Match found"
+      : state === "connecting"
+        ? "Connecting…"
+        : SEARCH_MESSAGES[msgIdx];
+  const sub =
+    state === "matched"
+      ? "Getting your connection ready."
+      : state === "connecting"
+        ? "Almost there."
+        : "Hang tight — this usually takes just a moment.";
 
   const chips = [
     filters.matchWith,
@@ -67,10 +88,10 @@ export function SearchingState({
         </div>
 
         <div className="space-y-2" aria-live="polite">
-          <h2 className="text-2xl font-semibold tracking-tight text-white">
-            {label.title}
+          <h2 className="min-h-[2rem] text-2xl font-semibold tracking-tight text-white transition-opacity duration-300">
+            {title}
           </h2>
-          <p className="text-[15px] text-white/55">{label.sub}</p>
+          <p className="text-[15px] text-white/55">{sub}</p>
         </div>
 
         <div className="flex max-w-sm flex-wrap justify-center gap-2">
