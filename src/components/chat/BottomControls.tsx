@@ -44,7 +44,10 @@ export function BottomControls({
         </CtrlButton>
 
         <button
-          onClick={onNext}
+          onClick={() => {
+            haptic("medium");
+            onNext();
+          }}
           className="mx-0.5 flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold tracking-tight text-black transition-all duration-200 hover:bg-white/95 active:scale-[0.98] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)]"
           aria-label="Next"
         >
@@ -52,10 +55,10 @@ export function BottomControls({
           <SkipForward className="h-4 w-4" strokeWidth={2.25} />
         </button>
 
-        <CtrlButton onClick={onReport} label="Report">
+        <CtrlButton onClick={onReport} label="Report" haptic="heavy">
           <Flag className="h-5 w-5" strokeWidth={1.75} />
         </CtrlButton>
-        <CtrlButton onClick={onEnd} label="End" danger>
+        <CtrlButton onClick={onEnd} label="End" danger haptic="heavy">
           <X className="h-5 w-5" strokeWidth={2} />
         </CtrlButton>
       </div>
