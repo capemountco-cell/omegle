@@ -172,6 +172,7 @@ function ChatPhase({
         filters={filters}
         localStream={ctx.localStream}
         state={ctx.state === "idle" ? "searching" : ctx.state}
+        searchStartedAt={ctx.searchStartedAt}
         onCancel={onCancel}
       />
     );
@@ -185,6 +186,7 @@ function ChatPhase({
       <MatchedTransition
         match={ctx.match}
         connecting={ctx.state === "connecting"}
+        searchStartedAt={ctx.searchStartedAt}
       />
     );
   }
