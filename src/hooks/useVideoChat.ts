@@ -173,6 +173,7 @@ export function useVideoChat({ localStream, filters }: Args) {
         localStream: currentStream,
         remoteStream: null,
         match: null,
+        searchStartedAt: Date.now(),
       });
 
       incrementChatsStarted();
