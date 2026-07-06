@@ -1,0 +1,79 @@
+export type Gender = "male" | "female" | "other";
+export type MatchWith = "everyone" | "male" | "female";
+export type AgeRange = "18-24" | "25-34" | "35-44" | "45+";
+
+export interface GuestFilters {
+  gender: Gender;
+  matchWith: MatchWith;
+  ageRange: AgeRange;
+  country: string;
+  interests: string[];
+  ageConfirmed: boolean;
+}
+
+const KEY = "guest.filters.v1";
+const SESSION_KEY = "guest.sessionId.v1";
+
+export const defaultFilters: GuestFilters = {
+  gender: "other",
+  matchWith: "everyone",
+  ageRange: "18-24",
+  country: "all",
+  interests: [],
+  ageConfirmed: false,
+};
+
+export function loadFilters(): GuestFilters {
+  if (typeof window === "undefined") return defaultFilters;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return defaultFilters;
+    return { ...defaultFilters, ...JSON.parse(raw), ageConfirmed: false };
+  } catch {
+    return defaultFilters;
+  }
+}
+
+export function saveFilters(f: GuestFilters) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(f));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getGuestSessionId(): string {
+  if (typeof window === "undefined") return "ssr";
+  let id = window.sessionStorage.getItem(SESSION_KEY);
+  if (!id) {
+    id = `guest_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
+    window.sessionStorage.setItem(SESSION_KEY, id);
+  }
+  return id;
+}
+
+export const INTEREST_OPTIONS = [
+  "Music",
+  "Gaming",
+  "Travel",
+  "Anime",
+  "Fitness",
+  "Movies",
+  "Art",
+  "Business",
+  "Languages",
+];
+
+export const COUNTRY_OPTIONS = [
+  { value: "all", label: "All Countries" },
+  { value: "US", label: "United States" },
+  { value: "GB", label: "United Kingdom" },
+  { value: "DE", label: "Germany" },
+  { value: "FR", label: "France" },
+  { value: "BR", label: "Brazil" },
+  { value: "IN", label: "India" },
+  { value: "JP", label: "Japan" },
+  { value: "KR", label: "South Korea" },
+  { value: "MX", label: "Mexico" },
+];
