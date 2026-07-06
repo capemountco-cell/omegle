@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import { COUNTRY_OPTIONS, INTEREST_OPTIONS } from "@/lib/guestSession";
 import { FilterChips } from "./FilterChips";
@@ -91,9 +91,11 @@ export function FilterSetup({ initial, onStart }: Props) {
                 </option>
               ))}
             </select>
-            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-white/40">
-              ▾
-            </span>
+            <ChevronDown
+              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+              strokeWidth={2}
+              aria-hidden
+            />
           </div>
         </Field>
 
@@ -123,11 +125,7 @@ export function FilterSetup({ initial, onStart }: Props) {
           onChange={(e) => update("ageConfirmed", e.target.checked)}
           className="mt-0.5 h-5 w-5 shrink-0 accent-white"
         />
-        <span className="flex items-center gap-2 leading-relaxed">
-          <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-white/60"
-            strokeWidth={1.75}
-          />
+        <span className="leading-relaxed">
           I confirm I am at least 18 years old.
         </span>
       </label>

@@ -30,6 +30,9 @@ export function ReportModal({ open, onClose, onSubmit }: Props) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="report-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center animate-fade-in"
       onClick={onClose}
     >
@@ -43,7 +46,7 @@ export function ReportModal({ open, onClose, onSubmit }: Props) {
               <Flag className="h-4 w-4 text-red-300" strokeWidth={1.75} />
             </div>
             <div>
-              <h3 className="text-lg font-semibold tracking-tight text-white">
+              <h3 id="report-title" className="text-lg font-semibold tracking-tight text-white">
                 Report user
               </h3>
               <p className="text-xs text-white/50">

@@ -123,14 +123,14 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
 
       {/* Metadata */}
       <div className="absolute left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex justify-center">
-        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/[0.08] bg-black/50 px-4 py-2 text-xs font-medium tracking-tight backdrop-blur-2xl animate-float-up">
-          <Globe2 className="h-3.5 w-3.5 text-white/70" strokeWidth={2} />
-          <span>{peerCountry}</span>
-          <span className="text-white/25">·</span>
-          <span className="text-white/65">{peerAge}</span>
+        <div className="inline-flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-full border border-white/[0.08] bg-black/50 px-4 py-2 text-xs font-medium tracking-tight backdrop-blur-2xl animate-float-up">
+          <Globe2 className="h-3.5 w-3.5 shrink-0 text-white/70" strokeWidth={2} />
+          <span className="shrink-0">{peerCountry}</span>
+          <span className="shrink-0 text-white/25">·</span>
+          <span className="shrink-0 text-white/65">{peerAge}</span>
           {shared.length > 0 && (
             <>
-              <span className="text-white/25">·</span>
+              <span className="shrink-0 text-white/25">·</span>
               <span className="truncate text-white/65">
                 {shared.join(" · ")}
               </span>

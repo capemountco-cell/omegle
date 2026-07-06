@@ -244,19 +244,13 @@ function Landing({ onStart }: { onStart: () => void }) {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-3 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <GlassButton size="lg" className="w-full" onClick={onStart}>
             Start Chatting
           </GlassButton>
-          <div className="flex justify-center gap-6 text-sm text-white/50">
-            <button className="transition-colors hover:text-white/85">
-              Safety
-            </button>
-            <span className="text-white/20">·</span>
-            <button className="transition-colors hover:text-white/85">
-              Rules
-            </button>
-          </div>
+          <p className="text-center text-xs text-white/40">
+            By continuing, you confirm you're 18+ and agree to be respectful.
+          </p>
         </div>
       </div>
     </div>
