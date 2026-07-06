@@ -14,7 +14,7 @@ interface Props {
  * remote video frame. Purely visual — the underlying state machine advances
  * on its own; this screen just fades out when VideoCallView mounts.
  */
-export function MatchedTransition({ match, connecting }: Props) {
+export function MatchedTransition({ match, connecting, searchStartedAt }: Props) {
   const country = match?.peerFilters.country;
   const shared = match?.sharedInterests ?? [];
 
