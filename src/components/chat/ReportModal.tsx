@@ -30,6 +30,9 @@ export function ReportModal({ open, onClose, onSubmit }: Props) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="report-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center animate-fade-in"
       onClick={onClose}
     >
