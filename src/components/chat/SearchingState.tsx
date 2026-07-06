@@ -39,18 +39,8 @@ export function SearchingState({
     return () => clearInterval(id);
   }, [state]);
 
-  const title =
-    state === "matched"
-      ? "Match found"
-      : state === "connecting"
-        ? "Connecting…"
-        : SEARCH_MESSAGES[msgIdx];
-  const sub =
-    state === "matched"
-      ? "Getting your connection ready."
-      : state === "connecting"
-        ? "Almost there."
-        : "Hang tight — this usually takes just a moment.";
+  const title = SEARCH_MESSAGES[msgIdx];
+  const sub = "Hang tight — this usually takes just a moment.";
 
   const chips = [
     filters.matchWith,
