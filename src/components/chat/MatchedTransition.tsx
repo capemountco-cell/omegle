@@ -73,6 +73,10 @@ export function MatchedTransition({ match, connecting, searchStartedAt }: Props)
         <p className="text-[13px] text-white/45">
           {connecting ? "Connecting…" : "Getting ready…"}
         </p>
+        <ConnectionHUD
+          state={connecting ? "connecting" : "matched"}
+          searchStartedAt={searchStartedAt}
+        />
       </div>
     </div>
   );
