@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Globe2, Loader2, UserRound } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import { submitReport } from "@/lib/safetyService";
 import { logReport } from "@/lib/reportService";
@@ -7,6 +8,7 @@ import type { ChatContext } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
 import { BottomControls } from "./BottomControls";
 import { ReportModal } from "./ReportModal";
+
 
 interface Props {
   ctx: ChatContext;
