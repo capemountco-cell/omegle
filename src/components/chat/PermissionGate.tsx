@@ -11,9 +11,11 @@ type Status = "requesting" | "denied";
 
 export function PermissionGate({ onGranted }: Props) {
   const [status, setStatus] = useState<Status>("requesting");
+  const [showRetry, setShowRetry] = useState(false);
 
   const request = async () => {
     setStatus("requesting");
+    setShowRetry(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: true,
@@ -27,6 +29,9 @@ export function PermissionGate({ onGranted }: Props) {
 
   useEffect(() => {
     void request();
+    // If the browser prompt lingers unanswered, surface a manual trigger.
+    const t = setTimeout(() => setShowRetry(true), 4000);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -53,12 +58,12 @@ export function PermissionGate({ onGranted }: Props) {
           <p className="text-[15px] leading-relaxed text-white/60">
             {denied
               ? "Camera and microphone access are required to start a video chat. Enable them in your browser settings, then try again."
-              : "We're asking your browser for camera and microphone permission."}
+              : "Allow camera and microphone access in your browser to continue."}
           </p>
         </div>
-        {denied && (
+        {(denied || showRetry) && (
           <GlassButton onClick={request} size="lg">
-            Try Again
+            {denied ? "Try again" : "Request access"}
           </GlassButton>
         )}
       </div>
