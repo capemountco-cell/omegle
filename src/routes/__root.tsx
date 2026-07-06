@@ -94,8 +94,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
       { property: "og:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
       { name: "twitter:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9701e5f8-011c-4545-8de2-340944646a61/id-preview-1bca5cf9--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310108410.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9701e5f8-011c-4545-8de2-340944646a61/id-preview-1bca5cf9--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310108410.png" },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/fb95517e-08de-43ce-884a-ba3ab4efbebc/id-preview-cc8cb502--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310809114.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/fb95517e-08de-43ce-884a-ba3ab4efbebc/id-preview-cc8cb502--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310809114.png" },
     ],
     links: [
       {
