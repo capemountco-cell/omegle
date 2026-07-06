@@ -74,8 +74,7 @@ export function ConnectionHUD({ state, searchStartedAt }: Props) {
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-[13px] font-medium tracking-tight text-white/80 backdrop-blur-xl shadow-[0_8px_30px_-10px_rgba(0,0,0,0.5)]",
-        "animate-float-up",
+        "inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-[13px] font-medium tracking-tight text-white/80 backdrop-blur-xl shadow-[0_8px_30px_-10px_rgba(0,0,0,0.5)] transition-colors duration-300",
       )}
     >
       <span

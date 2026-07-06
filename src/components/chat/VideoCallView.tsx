@@ -84,7 +84,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
   const showRemote = !!remoteStream && state === "connected";
 
   return (
-    <div className="relative min-h-screen bg-black text-white overflow-hidden">
+    <div className="relative min-h-dvh bg-black text-white overflow-hidden">
       {/* Remote video */}
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-900 via-neutral-950 to-black">
         {showRemote ? (
@@ -156,10 +156,12 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
 
       {/* Icebreaker + Reactions layer, floats above bottom controls */}
       <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-3 px-4">
-        {(state === "connecting" || state === "connected") && (
-          <Icebreaker shared={shared} resetKey={match?.peerId ?? "none"} />
+        {state === "connected" && (
+          <>
+            <Icebreaker shared={shared} resetKey={match?.peerId ?? "none"} />
+            <Reactions />
+          </>
         )}
-        {state === "connected" && <Reactions />}
       </div>
 
       <BottomControls
@@ -170,6 +172,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
         onNext={onNext}
         onReport={() => setReportOpen(true)}
         onEnd={onEnd}
+        canAdvance={state === "connected"}
       />
 
 

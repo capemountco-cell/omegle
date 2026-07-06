@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ShieldCheck, Scale, Lock, X, type LucideIcon } from "lucide-react";
 import { GlassButton } from "./GlassButton";
 
@@ -99,6 +100,15 @@ interface Props {
 export function InfoSheet({ topic, onClose }: Props) {
   const c = CONTENT[topic];
   const Icon = c.icon;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
 
   return (
     <div

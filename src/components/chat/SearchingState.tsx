@@ -39,18 +39,8 @@ export function SearchingState({
     return () => clearInterval(id);
   }, [state]);
 
-  const title =
-    state === "matched"
-      ? "Match found"
-      : state === "connecting"
-        ? "Connecting…"
-        : SEARCH_MESSAGES[msgIdx];
-  const sub =
-    state === "matched"
-      ? "Getting your connection ready."
-      : state === "connecting"
-        ? "Almost there."
-        : "Hang tight — this usually takes just a moment.";
+  const title = SEARCH_MESSAGES[msgIdx];
+  const sub = "Hang tight — this usually takes just a moment.";
 
   const chips = [
     filters.matchWith,
@@ -60,7 +50,7 @@ export function SearchingState({
   ];
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-black overflow-hidden">
+    <div className="relative flex min-h-dvh flex-col bg-black overflow-hidden">
       <LocalPreview
         stream={localStream}
         className="absolute inset-0 h-full w-full scale-110 opacity-30 blur-2xl"

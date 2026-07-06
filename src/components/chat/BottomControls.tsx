@@ -10,6 +10,7 @@ interface Props {
   onNext: () => void;
   onReport: () => void;
   onEnd: () => void;
+  canAdvance?: boolean;
 }
 
 export function BottomControls({
@@ -20,6 +21,7 @@ export function BottomControls({
   onNext,
   onReport,
   onEnd,
+  canAdvance = true,
 }: Props) {
   return (
     <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -45,15 +47,18 @@ export function BottomControls({
 
         <button
           onClick={() => {
+            if (!canAdvance) return;
             haptic("medium");
             onNext();
           }}
-          className="mx-0.5 flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold tracking-tight text-black transition-all duration-200 hover:bg-white/95 active:scale-[0.98] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)]"
+          disabled={!canAdvance}
+          className="mx-0.5 flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold tracking-tight text-black transition-all duration-200 hover:bg-white/95 active:scale-[0.98] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)] disabled:opacity-50 disabled:pointer-events-none disabled:shadow-none"
           aria-label="Next"
         >
           Next
           <SkipForward className="h-4 w-4" strokeWidth={2.25} />
         </button>
+
 
         <CtrlButton onClick={onReport} label="Report" haptic="heavy">
           <Flag className="h-5 w-5" strokeWidth={1.75} />

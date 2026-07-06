@@ -24,7 +24,7 @@ export function PostChatScreen({
   const canReport = !!lastMatch;
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-black px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
+    <div className="flex min-h-dvh flex-col justify-between bg-black px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 text-center animate-float-up">
         <p className="text-xs font-medium uppercase tracking-[0.28em] text-white/40">
           Conversation ended
