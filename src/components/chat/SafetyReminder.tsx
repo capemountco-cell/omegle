@@ -18,7 +18,12 @@ const RULES = [
  */
 export function SafetyReminder({ onContinue }: Props) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="safety-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center animate-fade-in"
+    >
       <div className="w-full max-w-md rounded-t-[28px] border border-white/[0.08] bg-neutral-950/95 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.6)] sm:rounded-3xl animate-scale-in">
         <div className="mb-5 flex items-center gap-3">
           <div
