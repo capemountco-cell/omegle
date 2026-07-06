@@ -4,6 +4,56 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ---- Orbit chat design tokens ---- */
+:root {
+  /* Signature aurora — used on landing + subtle accents */
+  --orbit-accent: oklch(0.72 0.18 260);
+  --orbit-accent-2: oklch(0.78 0.16 320);
+  --orbit-accent-3: oklch(0.82 0.14 200);
+  --orbit-surface: oklch(0.18 0.02 265 / 0.55);
+  --orbit-hairline: oklch(1 0 0 / 0.09);
+  --orbit-glow: 0 20px 60px -20px oklch(0.72 0.18 260 / 0.55);
+}
+
+@theme inline {
+  --animate-orbit-spin: orbit-spin 14s linear infinite;
+  --animate-orbit-spin-reverse: orbit-spin 20s linear infinite reverse;
+  --animate-breathe: breathe 3.6s ease-in-out infinite;
+  --animate-aurora: aurora 12s ease-in-out infinite;
+  --animate-float-up: float-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-scale-in: scale-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes aurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3%, -4%, 0) scale(1.08); }
+}
+@keyframes float-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@utility orbit-glow {
+  box-shadow: var(--orbit-glow);
+}
+@utility orbit-hairline {
+  border: 1px solid var(--orbit-hairline);
+}
+
+
+
 /*
  * Design system definition.
  *
