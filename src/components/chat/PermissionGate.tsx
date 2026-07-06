@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Video, VideoOff } from "lucide-react";
+import { useState } from "react";
+import { Mic, Video, VideoOff } from "lucide-react";
 import { GlassButton } from "./GlassButton";
 import { AuroraBackdrop } from "./AuroraBackdrop";
 
@@ -7,15 +7,13 @@ interface Props {
   onGranted: (stream: MediaStream) => void;
 }
 
-type Status = "requesting" | "denied";
+type Status = "explain" | "requesting" | "denied";
 
 export function PermissionGate({ onGranted }: Props) {
-  const [status, setStatus] = useState<Status>("requesting");
-  const [showRetry, setShowRetry] = useState(false);
+  const [status, setStatus] = useState<Status>("explain");
 
   const request = async () => {
     setStatus("requesting");
-    setShowRetry(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: true,
@@ -27,20 +25,13 @@ export function PermissionGate({ onGranted }: Props) {
     }
   };
 
-  useEffect(() => {
-    void request();
-    // If the browser prompt lingers unanswered, surface a manual trigger.
-    const t = setTimeout(() => setShowRetry(true), 4000);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const denied = status === "denied";
+  const requesting = status === "requesting";
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center gap-7 overflow-hidden px-6 text-center">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 text-center">
       <AuroraBackdrop />
-      <div className="relative z-10 flex flex-col items-center gap-6 animate-float-up">
+      <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-6 animate-float-up">
         <div
           className="relative flex h-24 w-24 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl"
           style={{ boxShadow: "var(--orbit-glow)" }}
@@ -48,22 +39,53 @@ export function PermissionGate({ onGranted }: Props) {
           {denied ? (
             <VideoOff className="h-10 w-10 text-white/80" strokeWidth={1.5} />
           ) : (
-            <Video className="h-10 w-10 text-white animate-breathe" strokeWidth={1.5} />
+            <Video
+              className={`h-10 w-10 text-white ${requesting ? "animate-breathe" : ""}`}
+              strokeWidth={1.5}
+            />
           )}
         </div>
-        <div className="max-w-sm space-y-2">
+
+        <div className="space-y-2.5">
           <h2 className="text-2xl font-semibold tracking-tight text-white">
-            {denied ? "Camera access needed" : "Setting up your camera"}
+            {denied
+              ? "We can't see or hear you yet"
+              : requesting
+                ? "Setting up your camera…"
+                : "Turn on camera and mic"}
           </h2>
           <p className="text-[15px] leading-relaxed text-white/60">
             {denied
-              ? "Camera and microphone access are required to start a video chat. Enable them in your browser settings, then try again."
-              : "Allow camera and microphone access in your browser to continue."}
+              ? "Camera and microphone are blocked. Enable them in your browser's site settings, then try again."
+              : requesting
+                ? "Choose Allow when your browser asks."
+                : "We need your camera and microphone so you can talk with people around the world. They're only used during active conversations — nothing is recorded."}
           </p>
         </div>
-        {(denied || showRetry) && (
-          <GlassButton onClick={request} size="lg">
-            {denied ? "Try again" : "Request access"}
+
+        {status === "explain" && (
+          <div className="flex flex-col items-center gap-3 text-xs text-white/45">
+            <div className="flex items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <Video className="h-3.5 w-3.5" strokeWidth={2} />
+                Camera
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Mic className="h-3.5 w-3.5" strokeWidth={2} />
+                Microphone
+              </span>
+            </div>
+          </div>
+        )}
+
+        {status === "explain" && (
+          <GlassButton onClick={request} size="lg" className="w-full">
+            Continue
+          </GlassButton>
+        )}
+        {denied && (
+          <GlassButton onClick={request} size="lg" className="w-full">
+            Try again
           </GlassButton>
         )}
       </div>
