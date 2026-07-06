@@ -131,7 +131,12 @@ export function VideoChatPage() {
       {phase === "landing" && <Landing onStart={startFlow} />}
       {phase === "permission" && <PermissionGate onGranted={onGranted} />}
       {phase === "setup" && (
-        <FilterSetup initial={filters} onStart={onStartSearching} />
+        <FilterSetup
+          initial={filters}
+          cameraMode={cameraMode}
+          onCameraModeChange={handleCameraModeChange}
+          onStart={onStartSearching}
+        />
       )}
       {phase === "chat" && (
         <ChatPhase
@@ -146,6 +151,7 @@ export function VideoChatPage() {
           onRetry={() => void startSearching()}
           onAdjustFilters={backToSetup}
           onOpenPostReport={() => setPostChatReport(true)}
+          onCameraModeChange={handleCameraModeChange}
         />
       )}
 
