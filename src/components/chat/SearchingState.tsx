@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Sparkles, X, UserSearch } from "lucide-react";
+import { RefreshCw, Sparkles, X, UserSearch, Clock } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { haptic } from "@/lib/haptics";
@@ -28,6 +28,10 @@ const SEARCH_MESSAGES = [
 const SLOW_MS = 20_000;
 const VERY_SLOW_MS = 45_000;
 const NO_MATCH_MS = 75_000;
+
+// Progress ring geometry
+const RING_R = 88;
+const CIRCUMFERENCE = 2 * Math.PI * RING_R;
 
 export function SearchingState({
   filters,
@@ -90,6 +94,10 @@ export function SearchingState({
     haptic("medium");
     onRefresh();
   };
+
+  const progress = Math.min(elapsed / NO_MATCH_MS, 1);
+  const dashOffset = CIRCUMFERENCE * (1 - progress);
+  const elapsedSec = Math.floor(elapsed / 1000);
 
   if (noMatches) {
     return (
@@ -175,19 +183,49 @@ export function SearchingState({
       />
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center animate-float-up">
-        {/* Orbit rings */}
-        <div className="relative flex h-40 w-40 items-center justify-center">
-          <div className="absolute inset-0 rounded-full border border-white/10 animate-orbit-spin" />
-          <div className="absolute inset-4 rounded-full border border-white/[0.07] animate-orbit-spin-reverse" />
-          <div className="absolute inset-9 rounded-full border border-white/15 animate-orbit-spin" />
-          <div
-            className="absolute -top-1 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-white animate-orbit-spin origin-[50%_82px]"
-            style={{ boxShadow: "var(--orbit-glow)" }}
-          />
-          <div
-            className="relative h-14 w-14 rounded-full bg-white animate-breathe"
-            style={{ boxShadow: "var(--orbit-glow)" }}
-          />
+        {/* Orbit + progress ring */}
+        <div className="relative flex h-52 w-52 items-center justify-center">
+          <svg
+            className="absolute inset-0 h-full w-full -rotate-90"
+            viewBox="0 0 208 208"
+            aria-hidden
+          >
+            <circle
+              cx="104"
+              cy="104"
+              r={RING_R}
+              fill="none"
+              stroke="rgba(255,255,255,0.06)"
+              strokeWidth="1.5"
+            />
+            <circle
+              cx="104"
+              cy="104"
+              r={RING_R}
+              fill="none"
+              stroke="var(--orbit-accent)"
+              strokeOpacity="0.4"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={dashOffset}
+              style={{ transition: "stroke-dashoffset 1s linear" }}
+            />
+          </svg>
+
+          <div className="relative flex h-40 w-40 items-center justify-center">
+            <div className="absolute inset-0 rounded-full border border-white/10 animate-orbit-spin" />
+            <div className="absolute inset-4 rounded-full border border-white/[0.07] animate-orbit-spin-reverse" />
+            <div className="absolute inset-9 rounded-full border border-white/15 animate-orbit-spin" />
+            <div
+              className="absolute -top-1 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-white animate-orbit-spin origin-[50%_82px]"
+              style={{ boxShadow: "var(--orbit-glow)" }}
+            />
+            <div
+              className="relative h-14 w-14 rounded-full bg-white animate-breathe"
+              style={{ boxShadow: "var(--orbit-glow)" }}
+            />
+          </div>
         </div>
 
         <div className="space-y-2" aria-live="polite">
@@ -206,6 +244,14 @@ export function SearchingState({
               {c}
             </span>
           ))}
+        </div>
+
+        {/* Subtle elapsed timer */}
+        <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-white/30 uppercase">
+          <Clock className="h-3 w-3" />
+          <span>{elapsedSec}s</span>
+          <span className="mx-0.5 text-white/15">·</span>
+          <span>retry at 75s</span>
         </div>
 
         {isVerySlow && (
