@@ -48,11 +48,11 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
   };
 
   const handleReport = async (reason: string, notes: string) => {
-    const sessionId = session?.sessionId ?? "unknown";
+    const sessionId = match?.matchId ?? "unknown";
     const reportedUserId = match?.peerId ?? "unknown";
     const result = await submitReport({
       sessionId,
-      reporterUserId: session?.guestId ?? "unknown",
+      reporterUserId: "self",
       reportedUserId,
       reason,
       notes,
@@ -74,6 +74,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
     setReportOpen(false);
     onEnd();
   };
+
 
 
   const peerCountry = match?.peerFilters.country ?? "—";
