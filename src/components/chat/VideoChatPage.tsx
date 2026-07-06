@@ -12,6 +12,8 @@ import {
 import { useVideoChat } from "@/hooks/useVideoChat";
 import { submitReport } from "@/lib/safetyService";
 import { haptic } from "@/lib/haptics";
+import type { CameraMode } from "@/lib/cameraMode";
+import { loadCameraMode, saveCameraMode } from "@/lib/cameraMode";
 import { logReport } from "@/lib/reportService";
 import { GlassButton } from "./GlassButton";
 import { PermissionGate } from "./PermissionGate";
