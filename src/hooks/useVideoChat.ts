@@ -180,13 +180,14 @@ export function useVideoChat({ localStream, filters }: Args) {
 
   const end = useCallback(() => {
     teardown();
+    // Preserve `match` so the post-chat recap can show peer details.
     setCtx((c) => ({
       ...c,
       state: "ended",
       remoteStream: null,
-      match: null,
     }));
   }, [teardown]);
+
 
   const cancelSearch = useCallback(() => {
     teardown();
