@@ -153,6 +153,14 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
       </div>
 
 
+      {/* Icebreaker + Reactions layer, floats above bottom controls */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-3 px-4">
+        {(state === "connecting" || state === "connected") && (
+          <Icebreaker shared={shared} resetKey={match?.peerId ?? "none"} />
+        )}
+        {state === "connected" && <Reactions />}
+      </div>
+
       <BottomControls
         muted={muted}
         cameraOff={cameraOff}
@@ -162,6 +170,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
         onReport={() => setReportOpen(true)}
         onEnd={onEnd}
       />
+
 
       <ReportModal
         open={reportOpen}
