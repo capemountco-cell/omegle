@@ -41,9 +41,10 @@ export function VideoChatPage() {
     saveFilters(f);
     setFilters(f);
     setPhase("chat");
-    // startSearching reads latest via refs on next tick.
-    setTimeout(() => void startSearching(), 0);
+    // Hook reads latest filters/stream via refs, so this is safe to call now.
+    void startSearching();
   };
+
 
   const backToSetup = () => {
     end();
