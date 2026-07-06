@@ -31,15 +31,16 @@ async function persistReport(payload: ReportPayload): Promise<void> {
     await supabase.rpc("report_user", {
       p_session_id: id.sessionId,
       p_session_token: id.sessionToken,
-      p_reported_session: reported,
-      p_match_id: matchId,
+      p_reported_session: reported as string,
+      p_match_id: matchId as string,
       p_reason: payload.reason,
-      p_notes: payload.notes ?? null,
+      p_notes: (payload.notes ?? null) as string,
     });
   } catch (err) {
     console.error("[safety] persist failed", err);
   }
 }
+
 
 export async function submitReport(
   payload: ReportPayload,
