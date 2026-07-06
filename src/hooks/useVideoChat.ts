@@ -47,11 +47,17 @@ export function useVideoChat({ localStream, filters }: Args) {
   const matcherRef = useRef<Matchmaker | null>(null);
   const signalingRef = useRef<SignalingAdapter | null>(null);
   const rtcRef = useRef<WebRTCSession | null>(null);
-  // Guard against re-entrant next/end taps.
   const busyRef = useRef(false);
   const guestId = useMemo(() => getGuestId(), []);
 
+  // Latest-value refs so callbacks don't capture stale filters/stream.
+  const filtersRef = useRef(filters);
+  const streamRef = useRef(localStream);
   useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+  useEffect(() => {
+    streamRef.current = localStream;
     setCtx((c) => ({ ...c, localStream }));
   }, [localStream]);
 
@@ -65,7 +71,9 @@ export function useVideoChat({ localStream, filters }: Args) {
   }, []);
 
   const startSearching = useCallback(async () => {
-    if (!localStream || !filters) {
+    const currentFilters = filtersRef.current;
+    const currentStream = streamRef.current;
+    if (!currentStream || !currentFilters) {
       setCtx((c) => ({
         ...c,
         state: "error",
@@ -83,7 +91,7 @@ export function useVideoChat({ localStream, filters }: Args) {
       setCtx({
         state: "searching",
         errorMessage: null,
-        localStream,
+        localStream: currentStream,
         remoteStream: null,
         session,
         match: null,
@@ -93,7 +101,7 @@ export function useVideoChat({ localStream, filters }: Args) {
       matcherRef.current = matcher;
       const match = await matcher.findMatch({
         guestId,
-        filters,
+        filters: currentFilters,
         enqueuedAt: Date.now(),
       });
       if (matcherRef.current !== matcher) return; // cancelled
@@ -105,7 +113,6 @@ export function useVideoChat({ localStream, filters }: Args) {
         session: { ...session, peerId: match.peerId },
       }));
 
-      // Signaling + WebRTC
       const signaling = createSignalingAdapter();
       signalingRef.current = signaling;
       await signaling.connect(guestId);
@@ -116,12 +123,15 @@ export function useVideoChat({ localStream, filters }: Args) {
         selfId: guestId,
         peerId: match.peerId,
         isCaller: match.isCaller,
-        localStream,
+        localStream: currentStream,
         signaling,
         events: {
-          onRemoteStream: (stream) =>
-            setCtx((c) => ({ ...c, remoteStream: stream })),
+          onRemoteStream: (stream) => {
+            if (rtcRef.current !== rtc) return;
+            setCtx((c) => ({ ...c, remoteStream: stream }));
+          },
           onConnectionState: (s) => {
+            if (rtcRef.current !== rtc) return; // late event after teardown
             if (s === "connected") {
               setCtx((c) => ({ ...c, state: "connected" }));
             } else if (s === "failed") {
@@ -151,7 +161,7 @@ export function useVideoChat({ localStream, filters }: Args) {
     } finally {
       busyRef.current = false;
     }
-  }, [guestId, filters, localStream, teardown]);
+  }, [guestId, teardown]);
 
   const next = useCallback(() => {
     if (busyRef.current) return;
@@ -173,23 +183,18 @@ export function useVideoChat({ localStream, filters }: Args) {
     setCtx((c) => ({ ...c, state: "idle", match: null }));
   }, [teardown]);
 
-  // Clean up on unmount and page hide (mobile background / refresh).
+  // Free peer connection on full page unload/refresh. We intentionally do
+  // NOT tear down on visibilitychange — mobile backgrounding is a normal
+  // pause and WebRTC survives it.
   useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === "hidden") {
-        // Don't tear down on brief backgrounding — WebRTC survives — but
-        // free resources if the page is being fully unloaded.
-      }
-    };
     const onBeforeUnload = () => teardown();
     window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("visibilitychange", onHide);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("visibilitychange", onHide);
       teardown();
     };
   }, [teardown]);
 
   return { ctx, startSearching, next, end, cancelSearch };
 }
+
