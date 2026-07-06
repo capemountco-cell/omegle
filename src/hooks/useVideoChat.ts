@@ -102,6 +102,10 @@ export function useVideoChat({ localStream, filters }: Args) {
         match: null,
       });
 
+      // Session memory: count started chats + remember interest combo.
+      incrementChatsStarted();
+      pushInterestCombo(currentFilters.interests);
+
       const matcher = new Matchmaker();
       matcherRef.current = matcher;
       const match = await matcher.findMatch({
@@ -109,6 +113,7 @@ export function useVideoChat({ localStream, filters }: Args) {
         filters: currentFilters,
         enqueuedAt: Date.now(),
       });
+
       if (matcherRef.current !== matcher) return; // cancelled
 
       setCtx((c) => ({
