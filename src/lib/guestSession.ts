@@ -60,6 +60,96 @@ export function getGuestId(): string {
   return id;
 }
 
+/* ------------------------------------------------------------------ */
+/*                     Lightweight session memory                      */
+/*  Stats + interest combo history + one-time safety acknowledgement.  */
+/*  We only store lightweight strings/counters — no video/audio/chat.  */
+/* ------------------------------------------------------------------ */
+
+const STATS_KEY = "guest.stats.v1";
+const INTEREST_HISTORY_KEY = "guest.interestHistory.v1";
+const SAFETY_ACK_KEY = "guest.safetyAck.v1";
+
+export interface GuestStats {
+  chatsStarted: number;
+  reportsSubmitted: number;
+}
+
+const defaultStats: GuestStats = { chatsStarted: 0, reportsSubmitted: 0 };
+
+export function getStats(): GuestStats {
+  if (typeof window === "undefined") return defaultStats;
+  try {
+    const raw = window.localStorage.getItem(STATS_KEY);
+    if (!raw) return defaultStats;
+    return { ...defaultStats, ...JSON.parse(raw) };
+  } catch {
+    return defaultStats;
+  }
+}
+
+function saveStats(s: GuestStats) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STATS_KEY, JSON.stringify(s));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function incrementChatsStarted() {
+  const s = getStats();
+  saveStats({ ...s, chatsStarted: s.chatsStarted + 1 });
+}
+
+export function incrementReportsSubmitted() {
+  const s = getStats();
+  saveStats({ ...s, reportsSubmitted: s.reportsSubmitted + 1 });
+}
+
+export function getInterestHistory(): string[][] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(INTEREST_HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function pushInterestCombo(interests: string[]) {
+  if (typeof window === "undefined") return;
+  if (interests.length === 0) return;
+  const key = [...interests].sort().join("|");
+  const history = getInterestHistory();
+  const deduped = history.filter((h) => [...h].sort().join("|") !== key);
+  const next = [interests, ...deduped].slice(0, 5);
+  try {
+    window.localStorage.setItem(INTEREST_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function hasAcknowledgedSafety(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(SAFETY_ACK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function acknowledgeSafety() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SAFETY_ACK_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+
 
 
 export const INTEREST_OPTIONS = [
