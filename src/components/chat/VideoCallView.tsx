@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
-  const { localStream, remoteStream, match, session, state } = ctx;
+  const { localStream, remoteStream, match, state } = ctx;
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
