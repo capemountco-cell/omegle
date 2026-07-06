@@ -1,14 +1,26 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import type { GuestFilters } from "@/lib/guestSession";
-import { loadFilters, saveFilters } from "@/lib/guestSession";
+import {
+  acknowledgeSafety,
+  hasAcknowledgedSafety,
+  incrementReportsSubmitted,
+  loadFilters,
+  saveFilters,
+} from "@/lib/guestSession";
 import { useVideoChat } from "@/hooks/useVideoChat";
+import { submitReport } from "@/lib/safetyService";
+import { logReport } from "@/lib/reportService";
 import { GlassButton } from "./GlassButton";
 import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
 import { SearchingState } from "./SearchingState";
 import { VideoCallView } from "./VideoCallView";
 import { AuroraBackdrop } from "./AuroraBackdrop";
+import { SafetyReminder } from "./SafetyReminder";
+import { PostChatScreen } from "./PostChatScreen";
+import { ReportModal } from "./ReportModal";
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
@@ -16,12 +28,13 @@ export function VideoChatPage() {
   const [phase, setPhase] = useState<Phase>("landing");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [filters, setFilters] = useState<GuestFilters>(() => loadFilters());
+  const [showSafety, setShowSafety] = useState(false);
+  const [postChatReport, setPostChatReport] = useState(false);
 
   useEffect(() => {
     setFilters(loadFilters());
   }, []);
 
-  // Free camera when we leave the app entirely.
   useEffect(() => {
     return () => {
       stream?.getTracks().forEach((t) => t.stop());
@@ -38,18 +51,59 @@ export function VideoChatPage() {
     setStream(s);
     setPhase("setup");
   };
-  const onStartSearching = (f: GuestFilters) => {
-    saveFilters(f);
-    setFilters(f);
+
+  const beginSearch = () => {
     setPhase("chat");
-    // Hook reads latest filters/stream via refs, so this is safe to call now.
     void startSearching();
   };
 
+  const onStartSearching = (f: GuestFilters) => {
+    saveFilters(f);
+    setFilters(f);
+    if (!hasAcknowledgedSafety()) {
+      setShowSafety(true);
+      return;
+    }
+    beginSearch();
+  };
+
+  const onSafetyContinue = () => {
+    acknowledgeSafety();
+    setShowSafety(false);
+    beginSearch();
+  };
 
   const backToSetup = () => {
     end();
     setPhase("setup");
+  };
+
+  const handlePostChatReport = async (reason: string, notes: string) => {
+    const match = ctx.match;
+    const sessionId = match?.matchId ?? "unknown";
+    const reportedUserId = match?.peerId ?? "unknown";
+    const result = await submitReport({
+      sessionId,
+      reporterUserId: "self",
+      reportedUserId,
+      reason,
+      notes,
+      metadata: filters as unknown as Record<string, unknown>,
+    });
+    logReport({
+      id: `r_${Date.now()}`,
+      createdAt: Date.now(),
+      sessionId,
+      reportedUserId,
+      reason,
+      notes,
+      result,
+    });
+    incrementReportsSubmitted();
+    toast.success(
+      "Report submitted. Thanks for helping keep the community safe.",
+    );
+    setPostChatReport(false);
   };
 
   return (
@@ -68,10 +122,21 @@ export function VideoChatPage() {
             setPhase("setup");
           }}
           onNext={next}
-          onEnd={backToSetup}
+          onEnd={end}
           onRetry={() => void startSearching()}
+          onAdjustFilters={backToSetup}
+          onOpenPostReport={() => setPostChatReport(true)}
         />
       )}
+
+      {showSafety && <SafetyReminder onContinue={onSafetyContinue} />}
+
+      <ReportModal
+        open={postChatReport}
+        onClose={() => setPostChatReport(false)}
+        onSubmit={handlePostChatReport}
+      />
+
       <Toaster />
     </div>
   );
@@ -84,6 +149,8 @@ function ChatPhase({
   onNext,
   onEnd,
   onRetry,
+  onAdjustFilters,
+  onOpenPostReport,
 }: {
   ctx: ReturnType<typeof useVideoChat>["ctx"];
   filters: GuestFilters;
@@ -91,6 +158,8 @@ function ChatPhase({
   onNext: () => void;
   onEnd: () => void;
   onRetry: () => void;
+  onAdjustFilters: () => void;
+  onOpenPostReport: () => void;
 }) {
   if (
     ctx.state === "idle" ||
@@ -116,7 +185,7 @@ function ChatPhase({
           {ctx.errorMessage ?? "Something went wrong."}
         </p>
         <div className="flex gap-3">
-          <GlassButton variant="secondary" onClick={onEnd}>
+          <GlassButton variant="secondary" onClick={onAdjustFilters}>
             Back
           </GlassButton>
           <GlassButton onClick={onRetry}>Try again</GlassButton>
@@ -127,16 +196,12 @@ function ChatPhase({
 
   if (ctx.state === "ended") {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-        <h2 className="text-2xl font-semibold text-white">Session ended</h2>
-        <p className="text-white/70">Find another match?</p>
-        <div className="flex gap-3">
-          <GlassButton variant="secondary" onClick={onEnd}>
-            Home
-          </GlassButton>
-          <GlassButton onClick={onRetry}>Next person</GlassButton>
-        </div>
-      </div>
+      <PostChatScreen
+        lastMatch={ctx.match}
+        onFindNew={onRetry}
+        onAdjustFilters={onAdjustFilters}
+        onReport={onOpenPostReport}
+      />
     );
   }
 
@@ -197,4 +262,3 @@ function Landing({ onStart }: { onStart: () => void }) {
     </div>
   );
 }
-
