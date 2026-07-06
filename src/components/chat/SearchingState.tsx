@@ -66,7 +66,7 @@ export function SearchingState({
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2" aria-live="polite">
           <h2 className="text-2xl font-semibold tracking-tight text-white">
             {label.title}
           </h2>
@@ -83,11 +83,6 @@ export function SearchingState({
             </span>
           ))}
         </div>
-
-        <p className="max-w-xs text-[11px] leading-relaxed text-white/35">
-          Demo mode · matching runs locally in your browser. Open a second tab
-          to pair with yourself.
-        </p>
       </div>
 
       <div className="relative z-10 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
