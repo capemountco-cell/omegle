@@ -38,6 +38,7 @@ export interface ChatContext {
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   match: MatchResult | null;
+  searchStartedAt: number | null;
 }
 
 interface Args {
