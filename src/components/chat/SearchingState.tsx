@@ -25,6 +25,7 @@ export function SearchingState({
   filters,
   localStream,
   state,
+  searchStartedAt,
   onCancel,
 }: Props) {
   const [msgIdx, setMsgIdx] = useState(0);
