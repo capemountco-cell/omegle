@@ -11,6 +11,7 @@ import {
 } from "@/lib/guestSession";
 import { useVideoChat } from "@/hooks/useVideoChat";
 import { submitReport } from "@/lib/safetyService";
+import { haptic } from "@/lib/haptics";
 import { logReport } from "@/lib/reportService";
 import { GlassButton } from "./GlassButton";
 import { PermissionGate } from "./PermissionGate";
@@ -47,7 +48,10 @@ export function VideoChatPage() {
     filters,
   });
 
-  const startFlow = () => setPhase("permission");
+  const startFlow = () => {
+    haptic("medium");
+    setPhase("permission");
+  };
   const onGranted = (s: MediaStream) => {
     setStream(s);
     setPhase("setup");
