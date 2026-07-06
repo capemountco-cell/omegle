@@ -33,11 +33,15 @@ export function VideoChatPage() {
   const [phase, setPhase] = useState<Phase>("landing");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [filters, setFilters] = useState<GuestFilters>(() => loadFilters());
+  const [cameraMode, setCameraMode] = useState<CameraMode>(() =>
+    loadCameraMode(),
+  );
   const [showSafety, setShowSafety] = useState(false);
   const [postChatReport, setPostChatReport] = useState(false);
 
   useEffect(() => {
     setFilters(loadFilters());
+    setCameraMode(loadCameraMode());
   }, []);
 
   useEffect(() => {
@@ -46,10 +50,18 @@ export function VideoChatPage() {
     };
   }, [stream]);
 
-  const { ctx, startSearching, next, end, cancelSearch } = useVideoChat({
-    localStream: stream,
-    filters,
-  });
+  const { ctx, startSearching, next, end, cancelSearch, applyCameraMode } =
+    useVideoChat({
+      localStream: stream,
+      filters,
+      cameraMode,
+    });
+
+  const handleCameraModeChange = (m: CameraMode) => {
+    setCameraMode(m);
+    saveCameraMode(m);
+    void applyCameraMode(m);
+  };
 
   const startFlow = () => {
     haptic("medium");
