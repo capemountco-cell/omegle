@@ -90,6 +90,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Orbit — Random Video Chat" },
+      { name: "description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
+      { property: "og:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
+      { name: "twitter:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9701e5f8-011c-4545-8de2-340944646a61/id-preview-1bca5cf9--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310108410.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9701e5f8-011c-4545-8de2-340944646a61/id-preview-1bca5cf9--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310108410.png" },
     ],
     links: [
       {
