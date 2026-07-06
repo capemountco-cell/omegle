@@ -53,6 +53,7 @@ export function useVideoChat({ localStream, filters }: Args) {
     localStream: null,
     remoteStream: null,
     match: null,
+    searchStartedAt: null,
   });
 
   const matcherRef = useRef<SupabaseMatchmaker | null>(null);
