@@ -172,6 +172,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
         onNext={onNext}
         onReport={() => setReportOpen(true)}
         onEnd={onEnd}
+        canAdvance={state === "connected"}
       />
 
 
