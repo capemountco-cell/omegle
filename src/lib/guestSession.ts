@@ -1,3 +1,5 @@
+// Persistent guest identity + filter preferences.
+// Guest ID lives in localStorage; a fresh session ID is minted per chat.
 export type Gender = "male" | "female" | "other";
 export type MatchWith = "everyone" | "male" | "female";
 export type AgeRange = "18-24" | "25-34" | "35-44" | "45+";
@@ -11,8 +13,8 @@ export interface GuestFilters {
   ageConfirmed: boolean;
 }
 
-const KEY = "guest.filters.v1";
-const SESSION_KEY = "guest.sessionId.v1";
+const FILTERS_KEY = "guest.filters.v1";
+const GUEST_ID_KEY = "guest.id.v1";
 
 export const defaultFilters: GuestFilters = {
   gender: "other",
@@ -26,7 +28,7 @@ export const defaultFilters: GuestFilters = {
 export function loadFilters(): GuestFilters {
   if (typeof window === "undefined") return defaultFilters;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(FILTERS_KEY);
     if (!raw) return defaultFilters;
     return { ...defaultFilters, ...JSON.parse(raw), ageConfirmed: false };
   } catch {
@@ -37,21 +39,29 @@ export function loadFilters(): GuestFilters {
 export function saveFilters(f: GuestFilters) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(f));
+    window.localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
   } catch {
     /* ignore */
   }
 }
 
-export function getGuestSessionId(): string {
+/** Persistent anonymous guest ID (stable across sessions). */
+export function getGuestId(): string {
   if (typeof window === "undefined") return "ssr";
-  let id = window.sessionStorage.getItem(SESSION_KEY);
+  let id = window.localStorage.getItem(GUEST_ID_KEY);
   if (!id) {
-    id = `guest_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
-    window.sessionStorage.setItem(SESSION_KEY, id);
+    id = `guest_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+    try {
+      window.localStorage.setItem(GUEST_ID_KEY, id);
+    } catch {
+      /* ignore */
+    }
   }
   return id;
 }
+
+/** Back-compat alias used by older imports. */
+export const getGuestSessionId = getGuestId;
 
 export const INTEREST_OPTIONS = [
   "Music",
