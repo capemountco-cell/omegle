@@ -67,12 +67,14 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
       notes,
       result,
     });
+    incrementReportsSubmitted();
     toast.success(
       "Report submitted. Thanks for helping keep the community safe.",
     );
     setReportOpen(false);
     onEnd();
   };
+
 
   const peerCountry = match?.peerFilters.country ?? "—";
   const peerAge = match?.peerFilters.ageRange ?? "—";
