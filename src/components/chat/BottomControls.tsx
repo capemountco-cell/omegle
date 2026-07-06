@@ -10,6 +10,7 @@ interface Props {
   onNext: () => void;
   onReport: () => void;
   onEnd: () => void;
+  canAdvance?: boolean;
 }
 
 export function BottomControls({
