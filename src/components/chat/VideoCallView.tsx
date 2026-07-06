@@ -1,54 +1,32 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { GuestFilters } from "@/lib/guestSession";
-import { getGuestSessionId } from "@/lib/guestSession";
 import { submitReport } from "@/lib/safetyService";
 import { logReport } from "@/lib/reportService";
+import type { ChatContext } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
 import { BottomControls } from "./BottomControls";
 import { ReportModal } from "./ReportModal";
 
 interface Props {
+  ctx: ChatContext;
   filters: GuestFilters;
-  localStream: MediaStream | null;
   onNext: () => void;
   onEnd: () => void;
 }
 
-const COUNTRIES = ["US", "GB", "DE", "FR", "BR", "IN", "JP", "KR", "MX"];
-const AGES: GuestFilters["ageRange"][] = ["18-24", "25-34", "35-44", "45+"];
-const INTERESTS_POOL = [
-  "Music",
-  "Gaming",
-  "Travel",
-  "Anime",
-  "Fitness",
-  "Movies",
-  "Art",
-];
-
-function mockMatch(filters: GuestFilters) {
-  const country =
-    filters.country !== "all"
-      ? filters.country
-      : COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
-  const age = AGES[Math.floor(Math.random() * AGES.length)];
-  const shared = filters.interests.filter(() => Math.random() > 0.5).slice(0, 3);
-  const extra = INTERESTS_POOL[Math.floor(Math.random() * INTERESTS_POOL.length)];
-  return {
-    id: `peer_${Math.random().toString(36).slice(2, 8)}`,
-    country,
-    age,
-    interests: shared.length ? shared : [extra],
-  };
-}
-
-export function VideoCallView({ filters, localStream, onNext, onEnd }: Props) {
-  const [peer, setPeer] = useState(() => mockMatch(filters));
+export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
+  const { localStream, remoteStream, match, session, state } = ctx;
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const sessionId = useMemo(() => getGuestSessionId(), []);
+  const remoteRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (remoteRef.current && remoteStream) {
+      remoteRef.current.srcObject = remoteStream;
+    }
+  }, [remoteStream]);
 
   const toggleMute = () => {
     if (!localStream) return;
@@ -63,54 +41,78 @@ export function VideoCallView({ filters, localStream, onNext, onEnd }: Props) {
     setCameraOff(next);
   };
 
-  const nextPeer = () => {
-    setPeer(mockMatch(filters));
-    onNext();
-  };
-
   const handleReport = async (reason: string, notes: string) => {
+    const sessionId = session?.sessionId ?? "unknown";
+    const reportedUserId = match?.peerId ?? "unknown";
     const result = await submitReport({
       sessionId,
-      reporterUserId: sessionId,
-      reportedUserId: peer.id,
+      reporterUserId: session?.guestId ?? "unknown",
+      reportedUserId,
       reason,
       notes,
-      metadata: { country: peer.country, age: peer.age },
+      metadata: filters as unknown as Record<string, unknown>,
     });
     logReport({
       id: `r_${Date.now()}`,
       createdAt: Date.now(),
       sessionId,
-      reportedUserId: peer.id,
+      reportedUserId,
       reason,
       notes,
       result,
     });
-    toast.success("Report submitted. Thanks for helping keep the community safe.");
+    toast.success(
+      "Report submitted. Thanks for helping keep the community safe.",
+    );
     setReportOpen(false);
     onEnd();
   };
 
+  const peerCountry = match?.peerFilters.country ?? "—";
+  const peerAge = match?.peerFilters.ageRange ?? "—";
+  const shared = match?.sharedInterests ?? [];
+
+  const showRemote = !!remoteStream && state === "connected";
+
   return (
     <div className="relative min-h-screen bg-black text-white">
-      {/* Remote (mock) */}
+      {/* Remote video */}
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-900 via-neutral-950 to-black">
-        <div className="text-center opacity-40">
-          <div className="text-6xl">👤</div>
-          <p className="mt-2 text-sm">Remote video</p>
-        </div>
+        {showRemote ? (
+          <video
+            ref={remoteRef}
+            autoPlay
+            playsInline
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="text-center opacity-60">
+            <div className="mb-3 text-5xl">👤</div>
+            <p className="text-sm text-white/70">
+              {state === "connected"
+                ? "Waiting for remote video…"
+                : state === "connecting"
+                  ? "Connecting…"
+                  : state === "ended"
+                    ? "Session ended"
+                    : state === "error"
+                      ? ctx.errorMessage ?? "Connection error"
+                      : "Preparing…"}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Metadata */}
       <div className="absolute left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-10">
         <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/50 px-4 py-2 text-sm backdrop-blur-xl">
-          <span className="font-medium">{peer.country}</span>
+          <span className="font-medium">{peerCountry}</span>
           <span className="text-white/40">·</span>
-          <span className="text-white/70">{peer.age}</span>
-          {peer.interests.length > 0 && (
+          <span className="text-white/70">{peerAge}</span>
+          {shared.length > 0 && (
             <>
               <span className="text-white/40">·</span>
-              <span className="text-white/70">{peer.interests.join(", ")}</span>
+              <span className="text-white/70">{shared.join(", ")}</span>
             </>
           )}
         </div>
@@ -132,7 +134,7 @@ export function VideoCallView({ filters, localStream, onNext, onEnd }: Props) {
         cameraOff={cameraOff}
         onToggleMute={toggleMute}
         onToggleCamera={toggleCamera}
-        onNext={nextPeer}
+        onNext={onNext}
         onReport={() => setReportOpen(true)}
         onEnd={onEnd}
       />

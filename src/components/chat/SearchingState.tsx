@@ -1,25 +1,32 @@
-import { useEffect } from "react";
 import type { GuestFilters } from "@/lib/guestSession";
+import type { ChatState } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
 
 interface Props {
   filters: GuestFilters;
   localStream: MediaStream | null;
+  state: ChatState;
   onCancel: () => void;
-  onMatched: () => void;
 }
 
-export function SearchingState({
-  filters,
-  localStream,
-  onCancel,
-  onMatched,
-}: Props) {
-  useEffect(() => {
-    const t = setTimeout(onMatched, 2200 + Math.random() * 1500);
-    return () => clearTimeout(t);
-  }, [onMatched]);
+const LABELS: Partial<Record<ChatState, { title: string; sub: string }>> = {
+  searching: {
+    title: "Finding someone…",
+    sub: "Matching you with a great conversation.",
+  },
+  matched: {
+    title: "Match found",
+    sub: "Preparing your connection…",
+  },
+  connecting: {
+    title: "Connecting…",
+    sub: "Establishing a secure link.",
+  },
+};
+
+export function SearchingState({ filters, localStream, state, onCancel }: Props) {
+  const label = LABELS[state] ?? LABELS.searching!;
 
   const chips = [
     filters.matchWith,
@@ -42,8 +49,8 @@ export function SearchingState({
           <div className="absolute inset-3 animate-pulse rounded-full bg-white/20" />
           <div className="relative h-8 w-8 rounded-full bg-white" />
         </div>
-        <h2 className="text-2xl font-semibold text-white">Finding someone…</h2>
-        <p className="text-white/60">Matching you with a great conversation.</p>
+        <h2 className="text-2xl font-semibold text-white">{label.title}</h2>
+        <p className="text-white/60">{label.sub}</p>
 
         <div className="mt-2 flex max-w-sm flex-wrap justify-center gap-2">
           {chips.map((c) => (

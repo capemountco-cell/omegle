@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import type { GuestFilters } from "@/lib/guestSession";
 import { loadFilters, saveFilters } from "@/lib/guestSession";
+import { useVideoChat } from "@/hooks/useVideoChat";
 import { GlassButton } from "./GlassButton";
 import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
 import { SearchingState } from "./SearchingState";
 import { VideoCallView } from "./VideoCallView";
 
-type Phase = "landing" | "permission" | "setup" | "searching" | "chatting";
+type Phase = "landing" | "permission" | "setup" | "chat";
 
 export function VideoChatPage() {
   const [phase, setPhase] = useState<Phase>("landing");
@@ -19,11 +20,17 @@ export function VideoChatPage() {
     setFilters(loadFilters());
   }, []);
 
+  // Free camera when we leave the app entirely.
   useEffect(() => {
     return () => {
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, [stream]);
+
+  const { ctx, startSearching, next, end, cancelSearch } = useVideoChat({
+    localStream: stream,
+    filters,
+  });
 
   const startFlow = () => setPhase("permission");
   const onGranted = (s: MediaStream) => {
@@ -33,7 +40,14 @@ export function VideoChatPage() {
   const onStartSearching = (f: GuestFilters) => {
     saveFilters(f);
     setFilters(f);
-    setPhase("searching");
+    setPhase("chat");
+    // startSearching reads latest via refs on next tick.
+    setTimeout(() => void startSearching(), 0);
+  };
+
+  const backToSetup = () => {
+    end();
+    setPhase("setup");
   };
 
   return (
@@ -43,24 +57,89 @@ export function VideoChatPage() {
       {phase === "setup" && (
         <FilterSetup initial={filters} onStart={onStartSearching} />
       )}
-      {phase === "searching" && (
-        <SearchingState
+      {phase === "chat" && (
+        <ChatPhase
+          ctx={ctx}
           filters={filters}
-          localStream={stream}
-          onCancel={() => setPhase("setup")}
-          onMatched={() => setPhase("chatting")}
-        />
-      )}
-      {phase === "chatting" && (
-        <VideoCallView
-          filters={filters}
-          localStream={stream}
-          onNext={() => setPhase("searching")}
-          onEnd={() => setPhase("setup")}
+          onCancel={() => {
+            cancelSearch();
+            setPhase("setup");
+          }}
+          onNext={next}
+          onEnd={backToSetup}
+          onRetry={() => void startSearching()}
         />
       )}
       <Toaster />
     </div>
+  );
+}
+
+function ChatPhase({
+  ctx,
+  filters,
+  onCancel,
+  onNext,
+  onEnd,
+  onRetry,
+}: {
+  ctx: ReturnType<typeof useVideoChat>["ctx"];
+  filters: GuestFilters;
+  onCancel: () => void;
+  onNext: () => void;
+  onEnd: () => void;
+  onRetry: () => void;
+}) {
+  if (
+    ctx.state === "idle" ||
+    ctx.state === "searching" ||
+    ctx.state === "matched" ||
+    (ctx.state === "connecting" && !ctx.remoteStream)
+  ) {
+    return (
+      <SearchingState
+        filters={filters}
+        localStream={ctx.localStream}
+        state={ctx.state === "idle" ? "searching" : ctx.state}
+        onCancel={onCancel}
+      />
+    );
+  }
+
+  if (ctx.state === "error") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <h2 className="text-2xl font-semibold text-white">Connection error</h2>
+        <p className="max-w-sm text-white/70">
+          {ctx.errorMessage ?? "Something went wrong."}
+        </p>
+        <div className="flex gap-3">
+          <GlassButton variant="secondary" onClick={onEnd}>
+            Back
+          </GlassButton>
+          <GlassButton onClick={onRetry}>Try again</GlassButton>
+        </div>
+      </div>
+    );
+  }
+
+  if (ctx.state === "ended") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <h2 className="text-2xl font-semibold text-white">Session ended</h2>
+        <p className="text-white/70">Find another match?</p>
+        <div className="flex gap-3">
+          <GlassButton variant="secondary" onClick={onEnd}>
+            Home
+          </GlassButton>
+          <GlassButton onClick={onRetry}>Next person</GlassButton>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <VideoCallView ctx={ctx} filters={filters} onNext={onNext} onEnd={onEnd} />
   );
 }
 
