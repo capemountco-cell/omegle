@@ -1,9 +1,16 @@
-// Signaling abstraction. Real deployments swap MockSignalingAdapter for a
-// WebSocket/Supabase Realtime/Firebase adapter — the interface stays stable.
+// Signaling abstraction.
 //
-// The mock uses BroadcastChannel so two tabs on the same origin can act as
-// two peers end-to-end. It's enough to validate the WebRTC + matchmaking
-// wiring without a backend.
+// ⚠️ Current implementation is a LOCAL MOCK. It uses BroadcastChannel, which
+// only reaches other tabs on the same origin in the same browser. There is
+// no global matching yet — two devices on the internet cannot find each
+// other with this adapter.
+//
+// To go real: implement a new SignalingAdapter backed by a WebSocket / SSE /
+// Supabase Realtime channel and swap it in via createSignalingAdapter().
+// Everything above this layer (WebRTCSession, matchmaker, hook, UI) stays
+// unchanged.
+
+
 
 export type SignalMessage =
   | { type: "offer"; from: string; to: string; sdp: RTCSessionDescriptionInit }

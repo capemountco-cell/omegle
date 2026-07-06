@@ -1,7 +1,13 @@
-// Matchmaking. Real backend later; for now a client-side queue over
-// BroadcastChannel that lets two tabs actually match. Filter constraints
-// loosen over time so users never wait forever.
+// Matchmaking.
+//
+// ⚠️ LOCAL MOCK. Queue lives in a BroadcastChannel and only sees other tabs
+// in the same browser. Replace with a real backend queue (Redis / Postgres /
+// service) later — the Matchmaker API and MatchResult shape stay the same.
+//
+// Filter constraints loosen every 4s so users never wait forever, and
+// caller/callee is chosen deterministically so both peers agree.
 import type { GuestFilters } from "@/lib/guestSession";
+
 
 export interface QueueEntry {
   guestId: string;

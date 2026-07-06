@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { GlassButton } from "./GlassButton";
 
 interface Props {
   onGranted: (stream: MediaStream) => void;
-  children?: React.ReactNode;
 }
 
-type Status = "idle" | "requesting" | "granted" | "denied";
+type Status = "requesting" | "denied";
 
 export function PermissionGate({ onGranted }: Props) {
-  const [status, setStatus] = useState<Status>("idle");
-  const streamRef = useRef<MediaStream | null>(null);
+  const [status, setStatus] = useState<Status>("requesting");
 
   const request = async () => {
     setStatus("requesting");
@@ -19,8 +17,6 @@ export function PermissionGate({ onGranted }: Props) {
         video: true,
         audio: true,
       });
-      streamRef.current = stream;
-      setStatus("granted");
       onGranted(stream);
     } catch {
       setStatus("denied");
@@ -32,7 +28,6 @@ export function PermissionGate({ onGranted }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (status === "granted") return null;
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 px-6 text-center">
