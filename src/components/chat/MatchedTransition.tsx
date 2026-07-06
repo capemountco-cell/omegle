@@ -1,10 +1,12 @@
 import { Globe2, Sparkles } from "lucide-react";
 import type { MatchResult } from "@/services/supabaseMatchmakingService";
+import { ConnectionHUD } from "./ConnectionHUD";
 
 interface Props {
   match: MatchResult | null;
   /** true once WebRTC negotiation has started but remote video hasn't arrived */
   connecting: boolean;
+  searchStartedAt: number | null;
 }
 
 /**
