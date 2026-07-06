@@ -1,20 +1,27 @@
 // State machine + orchestration for the whole chat lifecycle.
-// UI components stay presentational; all matchmaking / WebRTC lives here.
+// Backed by Supabase RPCs + Realtime broadcast. UI stays presentational.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import type { GuestFilters } from "@/lib/guestSession";
 import {
-  getGuestId,
   incrementChatsStarted,
   pushInterestCombo,
 } from "@/lib/guestSession";
-
-import { Matchmaker, type MatchResult } from "@/services/matchmakingService";
+import {
+  registerGuest,
+  getCachedIdentity,
+  type GuestIdentity,
+} from "@/services/guestRegistration";
+import {
+  SupabaseMatchmaker,
+  type MatchResult,
+} from "@/services/supabaseMatchmakingService";
 import {
   createSignalingAdapter,
   type SignalingAdapter,
-} from "@/services/signalingService";
+} from "@/services/supabaseSignalingService";
 import { WebRTCSession } from "@/services/webRTCService";
-import { createSession, type ChatSession } from "@/services/sessionService";
+import { attachPresence } from "@/services/presenceService";
 
 export type ChatState =
   | "idle"
@@ -30,7 +37,6 @@ export interface ChatContext {
   errorMessage: string | null;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
-  session: ChatSession | null;
   match: MatchResult | null;
 }
 
@@ -45,17 +51,16 @@ export function useVideoChat({ localStream, filters }: Args) {
     errorMessage: null,
     localStream: null,
     remoteStream: null,
-    session: null,
     match: null,
   });
 
-  const matcherRef = useRef<Matchmaker | null>(null);
+  const matcherRef = useRef<SupabaseMatchmaker | null>(null);
   const signalingRef = useRef<SignalingAdapter | null>(null);
   const rtcRef = useRef<WebRTCSession | null>(null);
+  const identityRef = useRef<GuestIdentity | null>(null);
+  const currentMatchRef = useRef<MatchResult | null>(null);
   const busyRef = useRef(false);
-  const guestId = useMemo(() => getGuestId(), []);
 
-  // Latest-value refs so callbacks don't capture stale filters/stream.
   const filtersRef = useRef(filters);
   const streamRef = useRef(localStream);
   useEffect(() => {
@@ -66,14 +71,77 @@ export function useVideoChat({ localStream, filters }: Args) {
     setCtx((c) => ({ ...c, localStream }));
   }, [localStream]);
 
-  const teardown = useCallback(() => {
-    matcherRef.current?.cancel();
-    matcherRef.current = null;
+  // Reuse cached identity from prior visit — the actual filter sync happens
+  // on first startSearching (register_guest is upsert).
+  useMemo(() => {
+    identityRef.current = getCachedIdentity();
+    if (identityRef.current) attachPresence(identityRef.current);
+    return null;
+  }, []);
+
+  const teardownConnection = useCallback(() => {
     rtcRef.current?.close();
     rtcRef.current = null;
     signalingRef.current?.disconnect();
     signalingRef.current = null;
   }, []);
+
+  const teardown = useCallback(() => {
+    void matcherRef.current?.cancel();
+    matcherRef.current = null;
+    teardownConnection();
+  }, [teardownConnection]);
+
+  const beginConnection = useCallback(
+    async (match: MatchResult, stream: MediaStream, identity: GuestIdentity) => {
+      currentMatchRef.current = match;
+      setCtx((c) => ({ ...c, state: "matched", match }));
+
+      const signaling = createSignalingAdapter(match.matchId);
+      signalingRef.current = signaling;
+      await signaling.connect(identity.sessionId);
+
+      setCtx((c) => ({ ...c, state: "connecting" }));
+
+      const rtc = new WebRTCSession({
+        selfId: identity.sessionId,
+        peerId: match.peerId,
+        isCaller: match.isCaller,
+        localStream: stream,
+        signaling,
+        events: {
+          onRemoteStream: (remote) => {
+            if (rtcRef.current !== rtc) return;
+            setCtx((c) => ({ ...c, remoteStream: remote }));
+          },
+          onConnectionState: (s) => {
+            if (rtcRef.current !== rtc) return;
+            if (s === "connected") {
+              setCtx((c) => ({ ...c, state: "connected" }));
+              void supabase.rpc("mark_connected", {
+                p_session_id: identity.sessionId,
+                p_session_token: identity.sessionToken,
+                p_match_id: match.matchId,
+              });
+            } else if (s === "failed") {
+              setCtx((c) => ({
+                ...c,
+                state: "error",
+                errorMessage: "Connection failed.",
+              }));
+            } else if (s === "disconnected" || s === "closed") {
+              setCtx((c) =>
+                c.state === "connected" ? { ...c, state: "ended" } : c,
+              );
+            }
+          },
+        },
+      });
+      rtcRef.current = rtc;
+      await rtc.start();
+    },
+    [],
+  );
 
   const startSearching = useCallback(async () => {
     const currentFilters = filtersRef.current;
@@ -91,76 +159,31 @@ export function useVideoChat({ localStream, filters }: Args) {
 
     try {
       teardown();
-      const session = createSession();
+
+      // Always re-register so the backend has our latest filters.
+      const identity = await registerGuest(currentFilters);
+      identityRef.current = identity;
+      attachPresence(identity);
 
       setCtx({
         state: "searching",
         errorMessage: null,
         localStream: currentStream,
         remoteStream: null,
-        session,
         match: null,
       });
 
-      // Session memory: count started chats + remember interest combo.
       incrementChatsStarted();
       pushInterestCombo(currentFilters.interests);
 
-      const matcher = new Matchmaker();
+      const matcher = new SupabaseMatchmaker();
       matcherRef.current = matcher;
-      const match = await matcher.findMatch({
-        guestId,
-        filters: currentFilters,
-        enqueuedAt: Date.now(),
-      });
-
+      const match = await matcher.findMatch(identity, currentFilters);
       if (matcherRef.current !== matcher) return; // cancelled
 
-      setCtx((c) => ({
-        ...c,
-        state: "matched",
-        match,
-        session: { ...session, peerId: match.peerId },
-      }));
-
-      const signaling = createSignalingAdapter();
-      signalingRef.current = signaling;
-      await signaling.connect(guestId);
-
-      setCtx((c) => ({ ...c, state: "connecting" }));
-
-      const rtc = new WebRTCSession({
-        selfId: guestId,
-        peerId: match.peerId,
-        isCaller: match.isCaller,
-        localStream: currentStream,
-        signaling,
-        events: {
-          onRemoteStream: (stream) => {
-            if (rtcRef.current !== rtc) return;
-            setCtx((c) => ({ ...c, remoteStream: stream }));
-          },
-          onConnectionState: (s) => {
-            if (rtcRef.current !== rtc) return; // late event after teardown
-            if (s === "connected") {
-              setCtx((c) => ({ ...c, state: "connected" }));
-            } else if (s === "failed") {
-              setCtx((c) => ({
-                ...c,
-                state: "error",
-                errorMessage: "Connection failed.",
-              }));
-            } else if (s === "disconnected" || s === "closed") {
-              setCtx((c) =>
-                c.state === "connected" ? { ...c, state: "ended" } : c,
-              );
-            }
-          },
-        },
-      });
-      rtcRef.current = rtc;
-      await rtc.start();
+      await beginConnection(match, currentStream, identity);
     } catch (err) {
+      if ((err as Error)?.message === "cancelled") return;
       console.error("[chat] start error", err);
       setCtx((c) => ({
         ...c,
@@ -171,41 +194,55 @@ export function useVideoChat({ localStream, filters }: Args) {
     } finally {
       busyRef.current = false;
     }
-  }, [guestId, teardown]);
+  }, [teardown, beginConnection]);
+
+  const endMatchOnServer = useCallback(async () => {
+    const id = identityRef.current;
+    const m = currentMatchRef.current;
+    if (!id || !m) return;
+    try {
+      await supabase.rpc("end_match", {
+        p_session_id: id.sessionId,
+        p_session_token: id.sessionToken,
+        p_match_id: m.matchId,
+      });
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const next = useCallback(() => {
     if (busyRef.current) return;
+    void endMatchOnServer();
     void startSearching();
-  }, [startSearching]);
+  }, [startSearching, endMatchOnServer]);
 
   const end = useCallback(() => {
+    void endMatchOnServer();
     teardown();
-    // Preserve `match` so the post-chat recap can show peer details.
     setCtx((c) => ({
       ...c,
       state: "ended",
       remoteStream: null,
     }));
-  }, [teardown]);
-
+  }, [teardown, endMatchOnServer]);
 
   const cancelSearch = useCallback(() => {
     teardown();
     setCtx((c) => ({ ...c, state: "idle", match: null }));
   }, [teardown]);
 
-  // Free peer connection on full page unload/refresh. We intentionally do
-  // NOT tear down on visibilitychange — mobile backgrounding is a normal
-  // pause and WebRTC survives it.
   useEffect(() => {
-    const onBeforeUnload = () => teardown();
+    const onBeforeUnload = () => {
+      void endMatchOnServer();
+      teardown();
+    };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       teardown();
     };
-  }, [teardown]);
+  }, [teardown, endMatchOnServer]);
 
   return { ctx, startSearching, next, end, cancelSearch };
 }
-

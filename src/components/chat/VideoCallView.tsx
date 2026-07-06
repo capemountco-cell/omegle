@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
-  const { localStream, remoteStream, match, session, state } = ctx;
+  const { localStream, remoteStream, match, state } = ctx;
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -48,11 +48,11 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
   };
 
   const handleReport = async (reason: string, notes: string) => {
-    const sessionId = session?.sessionId ?? "unknown";
+    const sessionId = match?.matchId ?? "unknown";
     const reportedUserId = match?.peerId ?? "unknown";
     const result = await submitReport({
       sessionId,
-      reporterUserId: session?.guestId ?? "unknown",
+      reporterUserId: "self",
       reportedUserId,
       reason,
       notes,
@@ -74,6 +74,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
     setReportOpen(false);
     onEnd();
   };
+
 
 
   const peerCountry = match?.peerFilters.country ?? "—";

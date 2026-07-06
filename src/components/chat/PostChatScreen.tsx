@@ -1,5 +1,5 @@
 import { Flag, Globe2, SkipForward, SlidersHorizontal } from "lucide-react";
-import type { MatchResult } from "@/services/matchmakingService";
+import type { MatchResult } from "@/services/supabaseMatchmakingService";
 import { GlassButton } from "./GlassButton";
 
 interface Props {
