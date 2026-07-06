@@ -225,8 +225,7 @@ function ChatPhase({
 }
 
 function Landing({ onStart }: { onStart: () => void }) {
-  const [showSafety, setShowSafety] = useState(false);
-  const notice = (msg: string) => toast(msg);
+  const [info, setInfo] = useState<InfoTopic | null>(null);
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden px-6 pt-[max(3rem,env(safe-area-inset-top))]">
@@ -267,21 +266,21 @@ function Landing({ onStart }: { onStart: () => void }) {
           </GlassButton>
           <div className="flex justify-center gap-5 text-[13px] text-white/45">
             <button
-              onClick={() => setShowSafety(true)}
+              onClick={() => setInfo("safety")}
               className="transition-colors hover:text-white/80"
             >
               Safety
             </button>
             <span className="text-white/15">·</span>
             <button
-              onClick={() => notice("Community rules coming soon.")}
+              onClick={() => setInfo("rules")}
               className="transition-colors hover:text-white/80"
             >
               Community Rules
             </button>
             <span className="text-white/15">·</span>
             <button
-              onClick={() => notice("Privacy details coming soon.")}
+              onClick={() => setInfo("privacy")}
               className="transition-colors hover:text-white/80"
             >
               Privacy
@@ -290,7 +289,7 @@ function Landing({ onStart }: { onStart: () => void }) {
         </div>
       </div>
 
-      {showSafety && <SafetyReminder onContinue={() => setShowSafety(false)} />}
+      {info && <InfoSheet topic={info} onClose={() => setInfo(null)} />}
     </div>
   );
 }
