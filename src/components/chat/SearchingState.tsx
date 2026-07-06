@@ -65,6 +65,7 @@ export function SearchingState({
 
   const isSlow = elapsed >= SLOW_MS;
   const isVerySlow = elapsed >= VERY_SLOW_MS;
+  const noMatches = elapsed >= NO_MATCH_MS;
 
   const title = isVerySlow
     ? "Still looking for the right match"
