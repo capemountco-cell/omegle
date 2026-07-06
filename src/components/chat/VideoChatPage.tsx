@@ -12,6 +12,8 @@ import {
 import { useVideoChat } from "@/hooks/useVideoChat";
 import { submitReport } from "@/lib/safetyService";
 import { haptic } from "@/lib/haptics";
+import type { CameraMode } from "@/lib/cameraMode";
+import { loadCameraMode, saveCameraMode } from "@/lib/cameraMode";
 import { logReport } from "@/lib/reportService";
 import { GlassButton } from "./GlassButton";
 import { PermissionGate } from "./PermissionGate";
@@ -31,11 +33,15 @@ export function VideoChatPage() {
   const [phase, setPhase] = useState<Phase>("landing");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [filters, setFilters] = useState<GuestFilters>(() => loadFilters());
+  const [cameraMode, setCameraMode] = useState<CameraMode>(() =>
+    loadCameraMode(),
+  );
   const [showSafety, setShowSafety] = useState(false);
   const [postChatReport, setPostChatReport] = useState(false);
 
   useEffect(() => {
     setFilters(loadFilters());
+    setCameraMode(loadCameraMode());
   }, []);
 
   useEffect(() => {
@@ -44,10 +50,18 @@ export function VideoChatPage() {
     };
   }, [stream]);
 
-  const { ctx, startSearching, next, end, cancelSearch } = useVideoChat({
-    localStream: stream,
-    filters,
-  });
+  const { ctx, startSearching, next, end, cancelSearch, applyCameraMode } =
+    useVideoChat({
+      localStream: stream,
+      filters,
+      cameraMode,
+    });
+
+  const handleCameraModeChange = (m: CameraMode) => {
+    setCameraMode(m);
+    saveCameraMode(m);
+    void applyCameraMode(m);
+  };
 
   const startFlow = () => {
     haptic("medium");
@@ -117,7 +131,12 @@ export function VideoChatPage() {
       {phase === "landing" && <Landing onStart={startFlow} />}
       {phase === "permission" && <PermissionGate onGranted={onGranted} />}
       {phase === "setup" && (
-        <FilterSetup initial={filters} onStart={onStartSearching} />
+        <FilterSetup
+          initial={filters}
+          cameraMode={cameraMode}
+          onCameraModeChange={handleCameraModeChange}
+          onStart={onStartSearching}
+        />
       )}
       {phase === "chat" && (
         <ChatPhase
@@ -132,6 +151,7 @@ export function VideoChatPage() {
           onRetry={() => void startSearching()}
           onAdjustFilters={backToSetup}
           onOpenPostReport={() => setPostChatReport(true)}
+          onCameraModeChange={handleCameraModeChange}
         />
       )}
 
@@ -157,6 +177,7 @@ function ChatPhase({
   onRetry,
   onAdjustFilters,
   onOpenPostReport,
+  onCameraModeChange,
 }: {
   ctx: ReturnType<typeof useVideoChat>["ctx"];
   filters: GuestFilters;
@@ -166,6 +187,7 @@ function ChatPhase({
   onRetry: () => void;
   onAdjustFilters: () => void;
   onOpenPostReport: () => void;
+  onCameraModeChange: (m: CameraMode) => void;
 }) {
   if (ctx.state === "idle" || ctx.state === "searching") {
     return (
@@ -221,7 +243,13 @@ function ChatPhase({
   }
 
   return (
-    <VideoCallView ctx={ctx} filters={filters} onNext={onNext} onEnd={onEnd} />
+    <VideoCallView
+      ctx={ctx}
+      filters={filters}
+      onNext={onNext}
+      onEnd={onEnd}
+      onCameraModeChange={onCameraModeChange}
+    />
   );
 }
 

@@ -2,16 +2,25 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import { COUNTRY_OPTIONS, INTEREST_OPTIONS } from "@/lib/guestSession";
+import type { CameraMode } from "@/lib/cameraMode";
 import { FilterChips } from "./FilterChips";
 import { GlassButton } from "./GlassButton";
 import { GlassPanel } from "./GlassPanel";
+import { CameraModePicker } from "./CameraModePicker";
 
 interface Props {
   initial: GuestFilters;
+  cameraMode: CameraMode;
+  onCameraModeChange: (m: CameraMode) => void;
   onStart: (f: GuestFilters) => void;
 }
 
-export function FilterSetup({ initial, onStart }: Props) {
+export function FilterSetup({
+  initial,
+  cameraMode,
+  onCameraModeChange,
+  onStart,
+}: Props) {
   const [f, setF] = useState<GuestFilters>(initial);
   const update = <K extends keyof GuestFilters>(k: K, v: GuestFilters[K]) =>
     setF((prev) => ({ ...prev, [k]: v }));
@@ -113,6 +122,18 @@ export function FilterSetup({ initial, onStart }: Props) {
             options={INTEREST_OPTIONS.map((i) => ({ value: i, label: i }))}
           />
         </Field>
+      </GlassPanel>
+
+      <GlassPanel className="flex flex-col gap-4 p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
+            Camera visibility
+          </span>
+          <span className="text-xs text-white/35">
+            Start privately. Reveal when ready.
+          </span>
+        </div>
+        <CameraModePicker value={cameraMode} onChange={onCameraModeChange} />
       </GlassPanel>
 
       <label
