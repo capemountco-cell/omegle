@@ -109,7 +109,8 @@ export function SearchingState({
         </div>
       </div>
 
-      <div className="relative z-10 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 flex flex-col items-center gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <ConnectionHUD state={state} searchStartedAt={searchStartedAt} />
         <GlassButton
           variant="secondary"
           size="lg"
