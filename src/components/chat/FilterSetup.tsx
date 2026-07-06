@@ -34,6 +34,9 @@ export function FilterSetup({ initial, onStart }: Props) {
         <h1 className="mt-2 text-[2rem] font-semibold leading-tight tracking-tight text-white">
           Who would you like to meet?
         </h1>
+        <p className="mt-2 text-[14px] text-white/55">
+          These help us find better conversations.
+        </p>
       </div>
 
       <GlassPanel className="flex flex-col gap-6 p-5">
