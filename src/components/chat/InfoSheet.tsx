@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ShieldCheck, Scale, Lock, X, type LucideIcon } from "lucide-react";
 import { GlassButton } from "./GlassButton";
 
