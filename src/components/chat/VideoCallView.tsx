@@ -77,7 +77,7 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
   const showRemote = !!remoteStream && state === "connected";
 
   return (
-    <div className="relative min-h-screen bg-black text-white">
+    <div className="relative min-h-screen bg-black text-white overflow-hidden">
       {/* Remote video */}
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-900 via-neutral-950 to-black">
         {showRemote ? (
@@ -85,12 +85,21 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
             ref={remoteRef}
             autoPlay
             playsInline
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover animate-fade-in"
           />
         ) : (
-          <div className="text-center opacity-60">
-            <div className="mb-3 text-5xl">👤</div>
-            <p className="text-sm text-white/70">
+          <div className="flex flex-col items-center gap-4 text-center animate-float-up">
+            <div
+              className="flex h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl"
+              style={{ boxShadow: "var(--orbit-glow)" }}
+            >
+              {state === "connecting" || state === "connected" ? (
+                <Loader2 className="h-8 w-8 animate-spin text-white/80" strokeWidth={1.75} />
+              ) : (
+                <UserRound className="h-9 w-9 text-white/70" strokeWidth={1.5} />
+              )}
+            </div>
+            <p className="max-w-xs text-sm text-white/60">
               {state === "connected"
                 ? "Waiting for remote video…"
                 : state === "connecting"
@@ -106,30 +115,37 @@ export function VideoCallView({ ctx, filters, onNext, onEnd }: Props) {
       </div>
 
       {/* Metadata */}
-      <div className="absolute left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-10">
-        <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/50 px-4 py-2 text-sm backdrop-blur-xl">
-          <span className="font-medium">{peerCountry}</span>
-          <span className="text-white/40">·</span>
-          <span className="text-white/70">{peerAge}</span>
+      <div className="absolute left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex justify-center">
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/[0.08] bg-black/50 px-4 py-2 text-xs font-medium tracking-tight backdrop-blur-2xl animate-float-up">
+          <Globe2 className="h-3.5 w-3.5 text-white/70" strokeWidth={2} />
+          <span>{peerCountry}</span>
+          <span className="text-white/25">·</span>
+          <span className="text-white/65">{peerAge}</span>
           {shared.length > 0 && (
             <>
-              <span className="text-white/40">·</span>
-              <span className="text-white/70">{shared.join(", ")}</span>
+              <span className="text-white/25">·</span>
+              <span className="truncate text-white/65">
+                {shared.join(" · ")}
+              </span>
             </>
           )}
         </div>
       </div>
 
       {/* Local preview */}
-      <div className="absolute right-4 top-[max(4rem,calc(env(safe-area-inset-top)+3rem))] z-10 h-40 w-28 overflow-hidden rounded-2xl border border-white/20 bg-black shadow-2xl">
+      <div className="absolute right-4 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-10 h-40 w-28 overflow-hidden rounded-[22px] border border-white/15 bg-black shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] animate-scale-in">
         {cameraOff ? (
-          <div className="flex h-full w-full items-center justify-center text-2xl">
-            🎥
+          <div className="flex h-full w-full items-center justify-center bg-white/[0.03]">
+            <UserRound className="h-8 w-8 text-white/50" strokeWidth={1.5} />
           </div>
         ) : (
-          <LocalPreview stream={localStream} className="h-full w-full" />
+          <LocalPreview
+            stream={localStream}
+            className="h-full w-full scale-x-[-1]"
+          />
         )}
       </div>
+
 
       <BottomControls
         muted={muted}
