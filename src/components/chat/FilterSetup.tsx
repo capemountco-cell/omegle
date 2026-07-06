@@ -124,6 +124,18 @@ export function FilterSetup({
         </Field>
       </GlassPanel>
 
+      <GlassPanel className="flex flex-col gap-4 p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
+            Camera visibility
+          </span>
+          <span className="text-xs text-white/35">
+            Start privately. Reveal when ready.
+          </span>
+        </div>
+        <CameraModePicker value={cameraMode} onChange={onCameraModeChange} />
+      </GlassPanel>
+
       <label
         className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm transition-colors ${
           f.ageConfirmed
