@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { RefreshCw, Sparkles, X } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
+import { haptic } from "@/lib/haptics";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
 import { ConnectionHUD } from "./ConnectionHUD";
@@ -12,6 +13,8 @@ interface Props {
   state: ChatState;
   searchStartedAt: number | null;
   onCancel: () => void;
+  onRefresh: () => void;
+  onAdjustFilters: () => void;
 }
 
 const SEARCH_MESSAGES = [
@@ -21,14 +24,21 @@ const SEARCH_MESSAGES = [
   "Preparing a secure connection…",
 ];
 
+// Thresholds (ms) for progressive reassurance during a slow search.
+const SLOW_MS = 20_000;
+const VERY_SLOW_MS = 45_000;
+
 export function SearchingState({
   filters,
   localStream,
   state,
   searchStartedAt,
   onCancel,
+  onRefresh,
+  onAdjustFilters,
 }: Props) {
   const [msgIdx, setMsgIdx] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     if (state !== "searching" && state !== "idle") return;
@@ -39,8 +49,33 @@ export function SearchingState({
     return () => clearInterval(id);
   }, [state]);
 
-  const title = SEARCH_MESSAGES[msgIdx];
-  const sub = "Hang tight — this usually takes just a moment.";
+  useEffect(() => {
+    if (!searchStartedAt) {
+      setElapsed(0);
+      return;
+    }
+    setElapsed(Date.now() - searchStartedAt);
+    const id = setInterval(
+      () => setElapsed(Date.now() - searchStartedAt),
+      1000,
+    );
+    return () => clearInterval(id);
+  }, [searchStartedAt]);
+
+  const isSlow = elapsed >= SLOW_MS;
+  const isVerySlow = elapsed >= VERY_SLOW_MS;
+
+  const title = isVerySlow
+    ? "Still looking for the right match"
+    : isSlow
+      ? "It's quieter than usual right now"
+      : SEARCH_MESSAGES[msgIdx];
+
+  const sub = isVerySlow
+    ? "Broadening your filters usually finds someone faster."
+    : isSlow
+      ? "We're widening the search — hang tight, or try refreshing."
+      : "Hang tight — this usually takes just a moment.";
 
   const chips = [
     filters.matchWith,
@@ -48,6 +83,11 @@ export function SearchingState({
     filters.country === "all" ? "worldwide" : filters.country,
     ...filters.interests.slice(0, 3),
   ];
+
+  const handleRefresh = () => {
+    haptic("medium");
+    onRefresh();
+  };
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-black overflow-hidden">
@@ -84,7 +124,7 @@ export function SearchingState({
           <h2 className="min-h-[2rem] text-2xl font-semibold tracking-tight text-white transition-opacity duration-300">
             {title}
           </h2>
-          <p className="text-[15px] text-white/55">{sub}</p>
+          <p className="mx-auto max-w-xs text-[15px] text-white/55">{sub}</p>
         </div>
 
         <div className="flex max-w-sm flex-wrap justify-center gap-2">
@@ -97,19 +137,66 @@ export function SearchingState({
             </span>
           ))}
         </div>
+
+        {isVerySlow && (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[12.5px] text-white/60 backdrop-blur-xl animate-fade-in">
+            <span className="inline-flex items-center gap-1.5 text-white/75">
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} /> A tip
+            </span>
+            <span>
+              Try setting country to <b className="text-white/85">worldwide</b>{" "}
+              or removing an interest to reach more people.
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="relative z-10 flex flex-col items-center gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <ConnectionHUD state={state} searchStartedAt={searchStartedAt} />
-        <GlassButton
-          variant="secondary"
-          size="lg"
-          className="w-full"
-          onClick={onCancel}
-        >
-          <X className="h-4 w-4" />
-          Cancel
-        </GlassButton>
+
+        {isSlow ? (
+          <div className="flex w-full flex-col gap-2 animate-float-up">
+            <GlassButton
+              size="lg"
+              className="w-full"
+              onClick={handleRefresh}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Refresh search
+            </GlassButton>
+            <div className="flex gap-2">
+              {isVerySlow && (
+                <GlassButton
+                  variant="secondary"
+                  size="lg"
+                  className="flex-1"
+                  onClick={onAdjustFilters}
+                >
+                  Adjust filters
+                </GlassButton>
+              )}
+              <GlassButton
+                variant="secondary"
+                size="lg"
+                className="flex-1"
+                onClick={onCancel}
+              >
+                <X className="h-4 w-4" />
+                Cancel
+              </GlassButton>
+            </div>
+          </div>
+        ) : (
+          <GlassButton
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            onClick={onCancel}
+          >
+            <X className="h-4 w-4" />
+            Cancel
+          </GlassButton>
+        )}
       </div>
     </div>
   );
