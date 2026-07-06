@@ -162,18 +162,25 @@ function ChatPhase({
   onAdjustFilters: () => void;
   onOpenPostReport: () => void;
 }) {
-  if (
-    ctx.state === "idle" ||
-    ctx.state === "searching" ||
-    ctx.state === "matched" ||
-    (ctx.state === "connecting" && !ctx.remoteStream)
-  ) {
+  if (ctx.state === "idle" || ctx.state === "searching") {
     return (
       <SearchingState
         filters={filters}
         localStream={ctx.localStream}
         state={ctx.state === "idle" ? "searching" : ctx.state}
         onCancel={onCancel}
+      />
+    );
+  }
+
+  if (
+    ctx.state === "matched" ||
+    (ctx.state === "connecting" && !ctx.remoteStream)
+  ) {
+    return (
+      <MatchedTransition
+        match={ctx.match}
+        connecting={ctx.state === "connecting"}
       />
     );
   }
