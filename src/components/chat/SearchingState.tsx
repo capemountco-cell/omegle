@@ -88,10 +88,10 @@ export function SearchingState({
         </div>
 
         <div className="space-y-2" aria-live="polite">
-          <h2 className="text-2xl font-semibold tracking-tight text-white">
-            {label.title}
+          <h2 className="min-h-[2rem] text-2xl font-semibold tracking-tight text-white transition-opacity duration-300">
+            {title}
           </h2>
-          <p className="text-[15px] text-white/55">{label.sub}</p>
+          <p className="text-[15px] text-white/55">{sub}</p>
         </div>
 
         <div className="flex max-w-sm flex-wrap justify-center gap-2">
