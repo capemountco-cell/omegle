@@ -177,6 +177,7 @@ function ChatPhase({
   onRetry,
   onAdjustFilters,
   onOpenPostReport,
+  onCameraModeChange,
 }: {
   ctx: ReturnType<typeof useVideoChat>["ctx"];
   filters: GuestFilters;
@@ -186,6 +187,7 @@ function ChatPhase({
   onRetry: () => void;
   onAdjustFilters: () => void;
   onOpenPostReport: () => void;
+  onCameraModeChange: (m: CameraMode) => void;
 }) {
   if (ctx.state === "idle" || ctx.state === "searching") {
     return (
@@ -241,7 +243,13 @@ function ChatPhase({
   }
 
   return (
-    <VideoCallView ctx={ctx} filters={filters} onNext={onNext} onEnd={onEnd} />
+    <VideoCallView
+      ctx={ctx}
+      filters={filters}
+      onNext={onNext}
+      onEnd={onEnd}
+      onCameraModeChange={onCameraModeChange}
+    />
   );
 }
 
