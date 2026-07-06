@@ -47,7 +47,10 @@ export function VideoChatPage() {
     filters,
   });
 
-  const startFlow = () => setPhase("permission");
+  const startFlow = () => {
+    haptic("medium");
+    setPhase("permission");
+  };
   const onGranted = (s: MediaStream) => {
     setStream(s);
     setPhase("setup");
