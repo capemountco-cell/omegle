@@ -10,10 +10,12 @@ const PATTERNS: Record<HapticIntensity, number | number[]> = {
 
 export function haptic(intensity: HapticIntensity = "light") {
   if (typeof navigator === "undefined") return;
-  const v = (navigator as Navigator & { vibrate?: (p: number | number[]) => boolean }).vibrate;
-  if (typeof v !== "function") return;
+  const nav = navigator as Navigator & {
+    vibrate?: (pattern: number | number[]) => boolean;
+  };
+  if (typeof nav.vibrate !== "function") return;
   try {
-    v.call(navigator, PATTERNS[intensity]);
+    nav.vibrate(PATTERNS[intensity]);
   } catch {
     /* ignore */
   }
