@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Check } from "lucide-react";
 
 interface Option {
   value: string;
@@ -18,22 +19,25 @@ export function FilterChips({ options, value, onChange, multi }: Props) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "rounded-full border px-4 py-2 text-sm transition-all",
-            isActive(o.value)
-              ? "border-white bg-white text-black"
-              : "border-white/15 bg-white/5 text-white/80 hover:bg-white/10",
-          )}
-        >
-          {multi && isActive(o.value) ? "✓ " : ""}
-          {o.label}
-        </button>
-      ))}
+      {options.map((o) => {
+        const active = isActive(o.value);
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium tracking-tight transition-all duration-200 active:scale-[0.97]",
+              active
+                ? "border-white bg-white text-black shadow-[0_6px_20px_-8px_rgba(255,255,255,0.5)]"
+                : "border-white/10 bg-white/[0.04] text-white/75 hover:border-white/25 hover:bg-white/[0.08] hover:text-white",
+            )}
+          >
+            {multi && active && <Check className="h-3.5 w-3.5" />}
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
