@@ -7,6 +7,11 @@ import {
   incrementChatsStarted,
   pushInterestCombo,
 } from "@/lib/guestSession";
+import type { CameraMode } from "@/lib/cameraMode";
+import {
+  buildOutgoingStream,
+  type OutgoingStreamHandle,
+} from "@/services/cameraModeService";
 import {
   registerGuest,
   getCachedIdentity,
@@ -39,14 +44,16 @@ export interface ChatContext {
   remoteStream: MediaStream | null;
   match: MatchResult | null;
   searchStartedAt: number | null;
+  cameraMode: CameraMode;
 }
 
 interface Args {
   localStream: MediaStream | null;
   filters: GuestFilters | null;
+  cameraMode: CameraMode;
 }
 
-export function useVideoChat({ localStream, filters }: Args) {
+export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   const [ctx, setCtx] = useState<ChatContext>({
     state: "idle",
     errorMessage: null,
@@ -54,6 +61,7 @@ export function useVideoChat({ localStream, filters }: Args) {
     remoteStream: null,
     match: null,
     searchStartedAt: null,
+    cameraMode,
   });
 
   const matcherRef = useRef<SupabaseMatchmaker | null>(null);
@@ -62,23 +70,32 @@ export function useVideoChat({ localStream, filters }: Args) {
   const identityRef = useRef<GuestIdentity | null>(null);
   const currentMatchRef = useRef<MatchResult | null>(null);
   const busyRef = useRef(false);
+  const outgoingRef = useRef<OutgoingStreamHandle | null>(null);
 
   const filtersRef = useRef(filters);
-  const streamRef = useRef(localStream);
+  const rawStreamRef = useRef(localStream);
+  const cameraModeRef = useRef(cameraMode);
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
   useEffect(() => {
-    streamRef.current = localStream;
-    setCtx((c) => ({ ...c, localStream }));
+    rawStreamRef.current = localStream;
   }, [localStream]);
+  useEffect(() => {
+    cameraModeRef.current = cameraMode;
+    setCtx((c) => ({ ...c, cameraMode }));
+  }, [cameraMode]);
 
-  // Reuse cached identity from prior visit — the actual filter sync happens
-  // on first startSearching (register_guest is upsert).
+  // Reuse cached identity from prior visit.
   useMemo(() => {
     identityRef.current = getCachedIdentity();
     if (identityRef.current) attachPresence(identityRef.current);
     return null;
+  }, []);
+
+  const disposeOutgoing = useCallback(() => {
+    outgoingRef.current?.cleanup();
+    outgoingRef.current = null;
   }, []);
 
   const teardownConnection = useCallback(() => {
@@ -86,7 +103,8 @@ export function useVideoChat({ localStream, filters }: Args) {
     rtcRef.current = null;
     signalingRef.current?.disconnect();
     signalingRef.current = null;
-  }, []);
+    disposeOutgoing();
+  }, [disposeOutgoing]);
 
   const teardown = useCallback(() => {
     void matcherRef.current?.cancel();
@@ -95,7 +113,11 @@ export function useVideoChat({ localStream, filters }: Args) {
   }, [teardownConnection]);
 
   const beginConnection = useCallback(
-    async (match: MatchResult, stream: MediaStream, identity: GuestIdentity) => {
+    async (
+      match: MatchResult,
+      outgoing: MediaStream,
+      identity: GuestIdentity,
+    ) => {
       currentMatchRef.current = match;
       setCtx((c) => ({ ...c, state: "matched", match }));
 
@@ -109,7 +131,7 @@ export function useVideoChat({ localStream, filters }: Args) {
         selfId: identity.sessionId,
         peerId: match.peerId,
         isCaller: match.isCaller,
-        localStream: stream,
+        localStream: outgoing,
         signaling,
         events: {
           onRemoteStream: (remote) => {
@@ -147,8 +169,8 @@ export function useVideoChat({ localStream, filters }: Args) {
 
   const startSearching = useCallback(async () => {
     const currentFilters = filtersRef.current;
-    const currentStream = streamRef.current;
-    if (!currentStream || !currentFilters) {
+    const rawStream = rawStreamRef.current;
+    if (!rawStream || !currentFilters) {
       setCtx((c) => ({
         ...c,
         state: "error",
@@ -162,18 +184,21 @@ export function useVideoChat({ localStream, filters }: Args) {
     try {
       teardown();
 
-      // Always re-register so the backend has our latest filters.
       const identity = await registerGuest(currentFilters);
       identityRef.current = identity;
       attachPresence(identity);
 
+      const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
+      outgoingRef.current = outgoing;
+
       setCtx({
         state: "searching",
         errorMessage: null,
-        localStream: currentStream,
+        localStream: outgoing.stream,
         remoteStream: null,
         match: null,
         searchStartedAt: Date.now(),
+        cameraMode: cameraModeRef.current,
       });
 
       incrementChatsStarted();
@@ -182,9 +207,9 @@ export function useVideoChat({ localStream, filters }: Args) {
       const matcher = new SupabaseMatchmaker();
       matcherRef.current = matcher;
       const match = await matcher.findMatch(identity, currentFilters);
-      if (matcherRef.current !== matcher) return; // cancelled
+      if (matcherRef.current !== matcher) return;
 
-      await beginConnection(match, currentStream, identity);
+      await beginConnection(match, outgoing.stream, identity);
     } catch (err) {
       if ((err as Error)?.message === "cancelled") return;
       console.error("[chat] start error", err);
@@ -232,8 +257,42 @@ export function useVideoChat({ localStream, filters }: Args) {
 
   const cancelSearch = useCallback(() => {
     teardown();
-    setCtx((c) => ({ ...c, state: "idle", match: null }));
+    setCtx((c) => ({
+      ...c,
+      state: "idle",
+      match: null,
+      localStream: rawStreamRef.current,
+    }));
   }, [teardown]);
+
+  /**
+   * Change camera mode live during an active chat. Rebuilds the outgoing
+   * stream and swaps the video track on the peer connection without
+   * renegotiation. Also updates local preview.
+   */
+  const applyCameraMode = useCallback(async (mode: CameraMode) => {
+    cameraModeRef.current = mode;
+    setCtx((c) => ({ ...c, cameraMode: mode }));
+
+    const raw = rawStreamRef.current;
+    const rtc = rtcRef.current;
+    if (!raw || !rtc) return;
+
+    const prev = outgoingRef.current;
+    const next = buildOutgoingStream(raw, mode);
+    outgoingRef.current = next;
+
+    try {
+      await rtc.replaceVideoTrack(next.videoTrack);
+    } catch (err) {
+      console.error("[chat] replaceVideoTrack failed", err);
+    }
+
+    setCtx((c) => ({ ...c, localStream: next.stream }));
+
+    // Dispose the previous processor AFTER the swap so frames never blank.
+    prev?.cleanup();
+  }, []);
 
   useEffect(() => {
     const onBeforeUnload = () => {
@@ -247,5 +306,12 @@ export function useVideoChat({ localStream, filters }: Args) {
     };
   }, [teardown, endMatchOnServer]);
 
-  return { ctx, startSearching, next, end, cancelSearch };
+  return {
+    ctx,
+    startSearching,
+    next,
+    end,
+    cancelSearch,
+    applyCameraMode,
+  };
 }
