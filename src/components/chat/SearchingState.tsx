@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { LocalPreview } from "./LocalPreview";
@@ -15,17 +16,16 @@ const LABELS: Partial<Record<ChatState, { title: string; sub: string }>> = {
     title: "Finding someone…",
     sub: "Matching you with a great conversation.",
   },
-  matched: {
-    title: "Match found",
-    sub: "Preparing your connection…",
-  },
-  connecting: {
-    title: "Connecting…",
-    sub: "Establishing a secure link.",
-  },
+  matched: { title: "Match found", sub: "Preparing your connection…" },
+  connecting: { title: "Connecting…", sub: "Establishing a secure link." },
 };
 
-export function SearchingState({ filters, localStream, state, onCancel }: Props) {
+export function SearchingState({
+  filters,
+  localStream,
+  state,
+  onCancel,
+}: Props) {
   const label = LABELS[state] ?? LABELS.searching!;
 
   const chips = [
@@ -36,39 +36,59 @@ export function SearchingState({ filters, localStream, state, onCancel }: Props)
   ];
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-black">
+    <div className="relative flex min-h-screen flex-col bg-black overflow-hidden">
       <LocalPreview
         stream={localStream}
-        className="absolute inset-0 h-full w-full opacity-40"
+        className="absolute inset-0 h-full w-full scale-110 opacity-30 blur-2xl"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/60 to-black/90" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/70 to-black" />
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-        <div className="relative flex h-24 w-24 items-center justify-center">
-          <div className="absolute inset-0 animate-ping rounded-full bg-white/10" />
-          <div className="absolute inset-3 animate-pulse rounded-full bg-white/20" />
-          <div className="relative h-8 w-8 rounded-full bg-white" />
+      {/* Aurora glow behind orbit */}
+      <div
+        className="pointer-events-none absolute left-1/2 top-[38%] h-[60vh] w-[60vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-[100px] animate-aurora"
+        style={{ background: "var(--orbit-accent)" }}
+        aria-hidden
+      />
+
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center animate-float-up">
+        {/* Orbit rings */}
+        <div className="relative flex h-40 w-40 items-center justify-center">
+          <div className="absolute inset-0 rounded-full border border-white/10 animate-orbit-spin" />
+          <div className="absolute inset-4 rounded-full border border-white/[0.07] animate-orbit-spin-reverse" />
+          <div className="absolute inset-9 rounded-full border border-white/15 animate-orbit-spin" />
+          <div
+            className="absolute -top-1 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-white animate-orbit-spin origin-[50%_82px]"
+            style={{ boxShadow: "var(--orbit-glow)" }}
+          />
+          <div
+            className="relative h-14 w-14 rounded-full bg-white animate-breathe"
+            style={{ boxShadow: "var(--orbit-glow)" }}
+          />
         </div>
-        <h2 className="text-2xl font-semibold text-white">{label.title}</h2>
-        <p className="text-white/60">{label.sub}</p>
 
-        <div className="mt-2 flex max-w-sm flex-wrap justify-center gap-2">
+        <div className="space-y-2">
+          <h2 className="text-2xl font-semibold tracking-tight text-white">
+            {label.title}
+          </h2>
+          <p className="text-[15px] text-white/55">{label.sub}</p>
+        </div>
+
+        <div className="flex max-w-sm flex-wrap justify-center gap-2">
           {chips.map((c) => (
             <span
               key={c}
-              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 backdrop-blur"
+              className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-medium text-white/70 backdrop-blur-xl"
             >
               {c}
             </span>
           ))}
         </div>
 
-        <p className="mt-4 max-w-xs text-xs text-white/40">
+        <p className="max-w-xs text-[11px] leading-relaxed text-white/35">
           Demo mode · matching runs locally in your browser. Open a second tab
           to pair with yourself.
         </p>
       </div>
-
 
       <div className="relative z-10 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <GlassButton
@@ -77,6 +97,7 @@ export function SearchingState({ filters, localStream, state, onCancel }: Props)
           className="w-full"
           onClick={onCancel}
         >
+          <X className="h-4 w-4" />
           Cancel
         </GlassButton>
       </div>

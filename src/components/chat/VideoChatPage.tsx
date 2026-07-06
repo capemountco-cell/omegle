@@ -8,6 +8,7 @@ import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
 import { SearchingState } from "./SearchingState";
 import { VideoCallView } from "./VideoCallView";
+import { AuroraBackdrop } from "./AuroraBackdrop";
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
@@ -147,21 +148,35 @@ function ChatPhase({
 function Landing({ onStart }: { onStart: () => void }) {
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden px-6 pt-[max(3rem,env(safe-area-inset-top))]">
-      <div className="pointer-events-none absolute -left-32 top-20 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
-      <div className="pointer-events-none absolute -right-32 bottom-20 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
+      <AuroraBackdrop />
 
-      <div className="relative flex flex-1 flex-col justify-between">
-        <div className="pt-8">
-          <p className="text-sm uppercase tracking-[0.3em] text-white/40">
+      <div className="relative flex flex-1 flex-col justify-between animate-float-up">
+        <div className="pt-6">
+          <div className="flex items-center gap-2 text-white/70">
+            <div
+              className="h-7 w-7 rounded-full border border-white/20"
+              style={{
+                background:
+                  "conic-gradient(from 220deg, var(--orbit-accent), var(--orbit-accent-2), var(--orbit-accent-3), var(--orbit-accent))",
+              }}
+            />
+            <span className="text-sm font-medium tracking-[0.2em]">ORBIT</span>
+          </div>
+
+          <p className="mt-10 text-xs uppercase tracking-[0.28em] text-white/40">
             Anonymous · 18+
           </p>
-          <h1 className="mt-4 text-5xl font-semibold leading-tight tracking-tight">
+          <h1 className="mt-3 text-[2.75rem] font-semibold leading-[1.05] tracking-tight">
             Meet people
             <br />
             around the world
             <br />
-            <span className="text-white/60">instantly.</span>
+            <span className="text-white/50">instantly.</span>
           </h1>
+          <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/60">
+            A calm, guest-first way to have a real conversation with someone
+            new — no accounts, no noise.
+          </p>
         </div>
 
         <div className="flex flex-col gap-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -169,11 +184,17 @@ function Landing({ onStart }: { onStart: () => void }) {
             Start Chatting
           </GlassButton>
           <div className="flex justify-center gap-6 text-sm text-white/50">
-            <button className="hover:text-white/80">Safety</button>
-            <button className="hover:text-white/80">Rules</button>
+            <button className="transition-colors hover:text-white/85">
+              Safety
+            </button>
+            <span className="text-white/20">·</span>
+            <button className="transition-colors hover:text-white/85">
+              Rules
+            </button>
           </div>
         </div>
       </div>
     </div>
   );
 }
+

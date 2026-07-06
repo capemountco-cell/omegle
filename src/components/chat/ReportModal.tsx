@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Flag, X } from "lucide-react";
 import { REPORT_REASONS } from "@/lib/safetyService";
 import { GlassButton } from "./GlassButton";
 
@@ -28,40 +29,61 @@ export function ReportModal({ open, onClose, onSubmit }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center">
-      <div className="w-full max-w-md rounded-t-3xl border border-white/10 bg-neutral-950 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-xl font-semibold text-white">Report user</h3>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-t-[28px] border border-white/[0.08] bg-neutral-950/95 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:rounded-3xl animate-scale-in"
+      >
+        <div className="mb-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-red-500/25 bg-red-500/10">
+              <Flag className="h-4 w-4 text-red-300" strokeWidth={1.75} />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold tracking-tight text-white">
+                Report user
+              </h3>
+              <p className="text-xs text-white/50">
+                Reports are anonymous and reviewed by our safety system.
+              </p>
+            </div>
+          </div>
           <button
             onClick={onClose}
-            className="text-white/60 hover:text-white"
+            className="text-white/50 transition-colors hover:text-white"
             aria-label="Close"
           >
-            ✕
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mb-4 flex flex-col gap-2">
-          {REPORT_REASONS.map((r) => (
-            <label
-              key={r.value}
-              className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 text-sm transition ${
-                reason === r.value
-                  ? "border-white bg-white/10 text-white"
-                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
-              }`}
-            >
-              <input
-                type="radio"
-                name="reason"
-                value={r.value}
-                checked={reason === r.value}
-                onChange={() => setReason(r.value)}
-                className="accent-white"
-              />
-              {r.label}
-            </label>
-          ))}
+        <div className="mb-4 flex flex-col gap-1.5">
+          {REPORT_REASONS.map((r) => {
+            const active = reason === r.value;
+            return (
+              <label
+                key={r.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition-all ${
+                  active
+                    ? "border-white/40 bg-white/[0.08] text-white"
+                    : "border-white/[0.06] bg-white/[0.02] text-white/75 hover:border-white/15 hover:bg-white/[0.05]"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="reason"
+                  value={r.value}
+                  checked={active}
+                  onChange={() => setReason(r.value)}
+                  className="h-4 w-4 accent-white"
+                />
+                {r.label}
+              </label>
+            );
+          })}
         </div>
 
         <textarea
@@ -69,7 +91,7 @@ export function ReportModal({ open, onClose, onSubmit }: Props) {
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Additional details (optional)"
           rows={3}
-          className="mb-4 w-full resize-none rounded-2xl border border-white/10 bg-white/5 p-3 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/30"
+          className="mb-5 w-full resize-none rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-white/25"
         />
 
         <div className="flex gap-2">
