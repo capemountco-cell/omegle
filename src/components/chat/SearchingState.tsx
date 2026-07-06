@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Sparkles, X } from "lucide-react";
+import { RefreshCw, Sparkles, X, UserSearch } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { haptic } from "@/lib/haptics";
