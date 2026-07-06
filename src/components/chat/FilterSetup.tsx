@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import { COUNTRY_OPTIONS, INTEREST_OPTIONS } from "@/lib/guestSession";
 import { FilterChips } from "./FilterChips";
