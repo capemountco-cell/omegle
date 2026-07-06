@@ -14,16 +14,286 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      active_matches: {
+        Row: {
+          ended_at: string | null
+          id: string
+          session_a: string
+          session_b: string
+          started_at: string
+          status: Database["public"]["Enums"]["match_status"]
+        }
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          session_a: string
+          session_b: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["match_status"]
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          session_a?: string
+          session_b?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["match_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "active_matches_session_a_fkey"
+            columns: ["session_a"]
+            isOneToOne: false
+            referencedRelation: "guest_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "active_matches_session_b_fkey"
+            columns: ["session_b"]
+            isOneToOne: false
+            referencedRelation: "guest_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_sessions: {
+        Row: {
+          age_range: string | null
+          anonymous_id: string
+          country: string | null
+          created_at: string
+          current_match: string | null
+          gender: string | null
+          id: string
+          interests: string[]
+          language: string | null
+          last_seen: string
+          preferred_gender: string | null
+          session_token: string
+          status: Database["public"]["Enums"]["chat_status"]
+        }
+        Insert: {
+          age_range?: string | null
+          anonymous_id: string
+          country?: string | null
+          created_at?: string
+          current_match?: string | null
+          gender?: string | null
+          id?: string
+          interests?: string[]
+          language?: string | null
+          last_seen?: string
+          preferred_gender?: string | null
+          session_token?: string
+          status?: Database["public"]["Enums"]["chat_status"]
+        }
+        Update: {
+          age_range?: string | null
+          anonymous_id?: string
+          country?: string | null
+          created_at?: string
+          current_match?: string | null
+          gender?: string | null
+          id?: string
+          interests?: string[]
+          language?: string | null
+          last_seen?: string
+          preferred_gender?: string | null
+          session_token?: string
+          status?: Database["public"]["Enums"]["chat_status"]
+        }
+        Relationships: []
+      }
+      matchmaking_queue: {
+        Row: {
+          id: string
+          joined_at: string
+          last_ping: string
+          search_preferences: Json
+          session_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          last_ping?: string
+          search_preferences?: Json
+          session_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          last_ping?: string
+          search_preferences?: Json
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matchmaking_queue_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "guest_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderation_actions: {
+        Row: {
+          action: string
+          confidence: number | null
+          created_at: string
+          id: string
+          report_id: string
+          reviewed: boolean
+        }
+        Insert: {
+          action: string
+          confidence?: number | null
+          created_at?: string
+          id?: string
+          report_id: string
+          reviewed?: boolean
+        }
+        Update: {
+          action?: string
+          confidence?: number | null
+          created_at?: string
+          id?: string
+          report_id?: string
+          reviewed?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderation_actions_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          created_at: string
+          grok_score: number | null
+          id: string
+          notes: string | null
+          reason: string
+          reported: string | null
+          reporter: string | null
+          session: string | null
+        }
+        Insert: {
+          created_at?: string
+          grok_score?: number | null
+          id?: string
+          notes?: string | null
+          reason: string
+          reported?: string | null
+          reporter?: string | null
+          session?: string | null
+        }
+        Update: {
+          created_at?: string
+          grok_score?: number | null
+          id?: string
+          notes?: string | null
+          reason?: string
+          reported?: string | null
+          reporter?: string | null
+          session?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_reported_fkey"
+            columns: ["reported"]
+            isOneToOne: false
+            referencedRelation: "guest_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_fkey"
+            columns: ["reporter"]
+            isOneToOne: false
+            referencedRelation: "guest_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_session_fkey"
+            columns: ["session"]
+            isOneToOne: false
+            referencedRelation: "active_matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      _verify_session: {
+        Args: { p_session_id: string; p_token: string }
+        Returns: undefined
+      }
+      end_match: {
+        Args: {
+          p_match_id: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: undefined
+      }
+      join_queue: {
+        Args: {
+          p_preferences: Json
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: Json
+      }
+      leave_queue: {
+        Args: { p_session_id: string; p_session_token: string }
+        Returns: undefined
+      }
+      mark_connected: {
+        Args: {
+          p_match_id: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: undefined
+      }
+      mark_offline: {
+        Args: { p_session_id: string; p_session_token: string }
+        Returns: undefined
+      }
+      ping_queue: {
+        Args: { p_session_id: string; p_session_token: string }
+        Returns: undefined
+      }
+      register_guest: {
+        Args: {
+          p_age_confirmed: boolean
+          p_anonymous_id: string
+          p_filters: Json
+        }
+        Returns: Json
+      }
+      report_user: {
+        Args: {
+          p_match_id: string
+          p_notes: string
+          p_reason: string
+          p_reported_session: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: string
+      }
     }
     Enums: {
-      [_ in never]: never
+      chat_status: "online" | "searching" | "matched" | "busy" | "offline"
+      match_status: "pending" | "connected" | "ended" | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +420,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      chat_status: ["online", "searching", "matched", "busy", "offline"],
+      match_status: ["pending", "connected", "ended", "failed"],
+    },
   },
 } as const
