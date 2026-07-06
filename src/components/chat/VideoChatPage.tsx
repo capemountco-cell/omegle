@@ -197,6 +197,8 @@ function ChatPhase({
         state={ctx.state === "idle" ? "searching" : ctx.state}
         searchStartedAt={ctx.searchStartedAt}
         onCancel={onCancel}
+        onRefresh={onRetry}
+        onAdjustFilters={onAdjustFilters}
       />
     );
   }
