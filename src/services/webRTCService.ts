@@ -111,13 +111,9 @@ export class WebRTCSession {
       /* ignore */
     }
     this.off();
-    this.pc.getSenders().forEach((s) => {
-      try {
-        s.track?.stop();
-      } catch {
-        /* ignore */
-      }
-    });
+    // Note: we do NOT stop local tracks here. The MediaStream is owned by
+    // the caller (the hook/page) and reused across sessions. Closing the
+    // peer connection is enough to end sending.
     try {
       this.pc.close();
     } catch {
