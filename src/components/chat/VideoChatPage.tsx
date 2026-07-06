@@ -8,6 +8,7 @@ import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
 import { SearchingState } from "./SearchingState";
 import { VideoCallView } from "./VideoCallView";
+import { AuroraBackdrop } from "./AuroraBackdrop";
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
