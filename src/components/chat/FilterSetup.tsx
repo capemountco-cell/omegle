@@ -2,16 +2,25 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import { COUNTRY_OPTIONS, INTEREST_OPTIONS } from "@/lib/guestSession";
+import type { CameraMode } from "@/lib/cameraMode";
 import { FilterChips } from "./FilterChips";
 import { GlassButton } from "./GlassButton";
 import { GlassPanel } from "./GlassPanel";
+import { CameraModePicker } from "./CameraModePicker";
 
 interface Props {
   initial: GuestFilters;
+  cameraMode: CameraMode;
+  onCameraModeChange: (m: CameraMode) => void;
   onStart: (f: GuestFilters) => void;
 }
 
-export function FilterSetup({ initial, onStart }: Props) {
+export function FilterSetup({
+  initial,
+  cameraMode,
+  onCameraModeChange,
+  onStart,
+}: Props) {
   const [f, setF] = useState<GuestFilters>(initial);
   const update = <K extends keyof GuestFilters>(k: K, v: GuestFilters[K]) =>
     setF((prev) => ({ ...prev, [k]: v }));
