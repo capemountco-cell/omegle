@@ -60,8 +60,7 @@ export function getGuestId(): string {
   return id;
 }
 
-/** Back-compat alias used by older imports. */
-export const getGuestSessionId = getGuestId;
+
 
 export const INTEREST_OPTIONS = [
   "Music",
