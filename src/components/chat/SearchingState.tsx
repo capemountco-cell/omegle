@@ -6,6 +6,7 @@ import { haptic } from "@/lib/haptics";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
 import { ConnectionHUD } from "./ConnectionHUD";
+import { SpotlightTimer } from "./SpotlightTimer";
 
 interface Props {
   filters: GuestFilters;
