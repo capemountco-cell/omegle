@@ -77,25 +77,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Orbit — Random Video Chat" },
+      { title: "Vidmate — Random Video Chat" },
       {
         name: "description",
         content:
           "Meet people around the world instantly. Anonymous, 18+, no account required.",
       },
-      { property: "og:title", content: "Orbit — Random Video Chat" },
+      { property: "og:title", content: "Vidmate — Random Video Chat" },
       {
         property: "og:description",
         content: "Anonymous random video chat. Guest-first, safety-focused.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Orbit — Random Video Chat" },
+      { name: "twitter:title", content: "Vidmate — Random Video Chat" },
       { name: "description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
       { property: "og:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
       { name: "twitter:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/fb95517e-08de-43ce-884a-ba3ab4efbebc/id-preview-cc8cb502--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310809114.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/fb95517e-08de-43ce-884a-ba3ab4efbebc/id-preview-cc8cb502--7220a759-5071-4d28-a6d3-60dff8817c5c.lovable.app-1783310809114.png" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/JlUsEWViLFaUf15OG1gH2yd00yC3/social-images/social-1783415680238-nhnog-image.png.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/JlUsEWViLFaUf15OG1gH2yd00yC3/social-images/social-1783415680238-nhnog-image.png.webp" },
     ],
     links: [
       {
