@@ -2,6 +2,7 @@ import { Flag, Globe2, SkipForward, SlidersHorizontal } from "lucide-react";
 import type { MatchResult } from "@/services/supabaseMatchmakingService";
 import { haptic } from "@/lib/haptics";
 import { GlassButton } from "./GlassButton";
+import bgImage4 from "@/assets/bg_img4.jpg.asset.json";
 
 interface Props {
   lastMatch: MatchResult | null;
