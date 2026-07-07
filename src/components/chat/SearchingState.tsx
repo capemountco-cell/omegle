@@ -6,6 +6,7 @@ import { haptic } from "@/lib/haptics";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
 import { ConnectionHUD } from "./ConnectionHUD";
+import { SpotlightTimer } from "./SpotlightTimer";
 
 interface Props {
   filters: GuestFilters;
@@ -245,6 +246,8 @@ export function SearchingState({
             </span>
           ))}
         </div>
+
+        <SpotlightTimer />
 
         {/* Subtle elapsed timer */}
         <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-white/30 uppercase">
