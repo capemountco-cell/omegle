@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Eye, Sparkles } from "lucide-react";
 import { PREMIUM_ACTIONS } from "@/lib/coinPacks";
 import { Sheet } from "./Sheet";
+import { SpotlightTimer } from "./SpotlightTimer";
 import { haptic } from "@/lib/haptics";
 
 interface Props {
