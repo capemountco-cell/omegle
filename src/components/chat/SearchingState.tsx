@@ -301,14 +301,7 @@ export function SearchingState({
 
         {isSlow ? (
           <div className="flex w-full flex-col gap-2 animate-float-up">
-            <GlassButton
-              size="lg"
-              className="w-full"
-              onClick={handleRefresh}
-            >
-              <RefreshCw className="h-4 w-4" />
-              Refresh search
-            </GlassButton>
+            <SpotlightCTA />
             <div className="flex gap-2">
               {isVerySlow && (
                 <GlassButton
