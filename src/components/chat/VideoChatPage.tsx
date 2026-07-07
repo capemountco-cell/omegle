@@ -72,9 +72,9 @@ export function VideoChatPage() {
     setPhase("setup");
   };
 
-  const beginSearch = () => {
+  const beginSearch = (f: GuestFilters) => {
     setPhase("chat");
-    void startSearching();
+    void startSearching(f);
   };
 
   const onStartSearching = (f: GuestFilters) => {
@@ -82,16 +82,20 @@ export function VideoChatPage() {
     setFilters(f);
     if (!hasAcknowledgedSafety()) {
       setShowSafety(true);
+      // Stash filters for the safety-continue path.
+      pendingFiltersRef.current = f;
       return;
     }
-    beginSearch();
+    beginSearch(f);
   };
 
   const onSafetyContinue = () => {
     acknowledgeSafety();
     setShowSafety(false);
-    beginSearch();
+    beginSearch(pendingFiltersRef.current ?? filters);
+    pendingFiltersRef.current = null;
   };
+
 
   const backToSetup = () => {
     end();
