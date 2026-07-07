@@ -30,6 +30,24 @@ export async function spendCoins(
   return typeof data === "number" ? data : 0;
 }
 
+export async function refundCoins(
+  amount: number,
+  reason: string,
+  metadata: Record<string, unknown> = {},
+): Promise<number> {
+  const identity = getCachedIdentity();
+  if (!identity) throw new Error("guest_not_registered");
+  const { data, error } = await supabase.rpc("refund_coins" as never, {
+    p_session_id: identity.sessionId,
+    p_session_token: identity.sessionToken,
+    p_amount: amount,
+    p_reason: reason,
+    p_metadata: metadata,
+  } as never);
+  if (error) throw new Error(error.message);
+  return typeof data === "number" ? data : 0;
+}
+
 /** Creates a Stripe Checkout session server-side and redirects the browser. */
 export async function startCoinPackCheckout(packId: CoinPackId): Promise<void> {
   const anonymousId = getAnonymousId();

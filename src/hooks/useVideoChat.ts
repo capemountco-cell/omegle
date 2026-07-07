@@ -317,5 +317,10 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     end,
     cancelSearch,
     applyCameraMode,
+    // Escape hatches for premium actions (Mutual Reveal) that need to
+    // piggy-back on the existing match signaling channel. Kept outside of
+    // ChatContext so we don't have to re-render everything when they change.
+    getSignaling: () => signalingRef.current,
+    getSelfSessionId: () => identityRef.current?.sessionId ?? null,
   };
 }

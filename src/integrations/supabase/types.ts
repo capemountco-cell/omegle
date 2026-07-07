@@ -354,6 +354,16 @@ export type Database = {
         Args: { p_session_id: string; p_session_token: string }
         Returns: undefined
       }
+      refund_coins: {
+        Args: {
+          p_amount: number
+          p_metadata?: Json
+          p_reason: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: number
+      }
       register_guest: {
         Args: {
           p_age_confirmed: boolean

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import type { GuestFilters } from "@/lib/guestSession";
@@ -15,6 +15,7 @@ import { haptic } from "@/lib/haptics";
 import type { CameraMode } from "@/lib/cameraMode";
 import { loadCameraMode, saveCameraMode } from "@/lib/cameraMode";
 import { logReport } from "@/lib/reportService";
+import { WalletProvider } from "@/state/WalletProvider";
 import { GlassButton } from "./GlassButton";
 import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
@@ -26,13 +27,31 @@ import { PostChatScreen } from "./PostChatScreen";
 import { ReportModal } from "./ReportModal";
 import { MatchedTransition } from "./MatchedTransition";
 import { InfoSheet, type InfoTopic } from "./InfoSheet";
+import { WalletBadge } from "./WalletBadge";
+import { WalletSheets } from "./WalletSheets";
 import vidmateLogo from "@/assets/vidmate_logo.svg";
-import bgImage from "@/assets/bg_img.png.asset.json";
+import bgImage1 from "@/assets/bg_img.png.asset.json";
+import bgImage2 from "@/assets/bg_img2.png.asset.json";
+
+// Alternates onboarding backgrounds so pre-call surfaces feel varied without
+// abrupt changes. Every consumer uses the same dark overlay + cross-fade.
+const BACKGROUNDS = [bgImage1.url, bgImage2.url] as const;
+const bgFor = (phase: string) =>
+  BACKGROUNDS[phase.charCodeAt(0) % BACKGROUNDS.length];
 
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
 export function VideoChatPage() {
+  return (
+    <WalletProvider>
+      <VideoChatPageInner />
+      <WalletSheets />
+    </WalletProvider>
+  );
+}
+
+function VideoChatPageInner() {
   const [phase, setPhase] = useState<Phase>("landing");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [filters, setFilters] = useState<GuestFilters>(() => loadFilters());
@@ -55,12 +74,20 @@ export function VideoChatPage() {
     };
   }, [stream]);
 
-  const { ctx, startSearching, next, end, cancelSearch, applyCameraMode } =
-    useVideoChat({
-      localStream: stream,
-      filters,
-      cameraMode,
-    });
+  const {
+    ctx,
+    startSearching,
+    next,
+    end,
+    cancelSearch,
+    applyCameraMode,
+    getSignaling,
+    getSelfSessionId,
+  } = useVideoChat({
+    localStream: stream,
+    filters,
+    cameraMode,
+  });
 
   const handleCameraModeChange = (m: CameraMode) => {
     setCameraMode(m);
@@ -137,15 +164,26 @@ export function VideoChatPage() {
 
   return (
     <div className="min-h-dvh bg-black text-white antialiased">
-      {phase === "landing" && <Landing onStart={startFlow} />}
-      {phase === "permission" && <PermissionGate onGranted={onGranted} />}
+      {phase === "landing" && (
+        <OnboardingBackdrop bgUrl={bgFor("landing")}>
+          <Landing onStart={startFlow} />
+        </OnboardingBackdrop>
+      )}
+      {phase === "permission" && (
+        <OnboardingBackdrop bgUrl={bgFor("permission")}>
+          <PermissionGate onGranted={onGranted} />
+        </OnboardingBackdrop>
+      )}
       {phase === "setup" && (
-        <FilterSetup
-          initial={filters}
-          cameraMode={cameraMode}
-          onCameraModeChange={handleCameraModeChange}
-          onStart={onStartSearching}
-        />
+        <OnboardingBackdrop bgUrl={bgFor("setup")}>
+          <FilterSetup
+            initial={filters}
+            cameraMode={cameraMode}
+            onCameraModeChange={handleCameraModeChange}
+            onStart={onStartSearching}
+          />
+          <WalletCorner />
+        </OnboardingBackdrop>
       )}
       {phase === "chat" && (
         <ChatPhase
@@ -161,6 +199,8 @@ export function VideoChatPage() {
           onAdjustFilters={backToSetup}
           onOpenPostReport={() => setPostChatReport(true)}
           onCameraModeChange={handleCameraModeChange}
+          signaling={getSignaling()}
+          selfId={getSelfSessionId()}
         />
       )}
 
@@ -177,6 +217,46 @@ export function VideoChatPage() {
   );
 }
 
+/**
+ * Full-bleed background image with a consistent dark overlay. Keyed by URL
+ * so React cross-fades between the two onboarding backgrounds.
+ */
+function OnboardingBackdrop({
+  bgUrl,
+  children,
+}: {
+  bgUrl: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-black">
+      <img
+        key={bgUrl}
+        src={bgUrl}
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover animate-fade-in"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.55)_45%,rgba(0,0,0,0.9)_100%)]"
+      />
+      <div className="relative">{children}</div>
+    </div>
+  );
+}
+
+/** Floating wallet pill for surfaces that don't have their own header. */
+function WalletCorner() {
+  return (
+    <div className="pointer-events-none fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
+      <div className="pointer-events-auto">
+        <WalletBadge />
+      </div>
+    </div>
+  );
+}
+
 function ChatPhase({
   ctx,
   filters,
@@ -187,6 +267,8 @@ function ChatPhase({
   onAdjustFilters,
   onOpenPostReport,
   onCameraModeChange,
+  signaling,
+  selfId,
 }: {
   ctx: ReturnType<typeof useVideoChat>["ctx"];
   filters: GuestFilters;
@@ -197,18 +279,23 @@ function ChatPhase({
   onAdjustFilters: () => void;
   onOpenPostReport: () => void;
   onCameraModeChange: (m: CameraMode) => void;
+  signaling: ReturnType<typeof useVideoChat>["getSignaling"] extends () => infer S ? S : null;
+  selfId: string | null;
 }) {
   if (ctx.state === "idle" || ctx.state === "searching") {
     return (
-      <SearchingState
-        filters={filters}
-        localStream={ctx.localStream}
-        state={ctx.state === "idle" ? "searching" : ctx.state}
-        searchStartedAt={ctx.searchStartedAt}
-        onCancel={onCancel}
-        onRefresh={onRetry}
-        onAdjustFilters={onAdjustFilters}
-      />
+      <>
+        <SearchingState
+          filters={filters}
+          localStream={ctx.localStream}
+          state={ctx.state === "idle" ? "searching" : ctx.state}
+          searchStartedAt={ctx.searchStartedAt}
+          onCancel={onCancel}
+          onRefresh={onRetry}
+          onAdjustFilters={onAdjustFilters}
+        />
+        <WalletCorner />
+      </>
     );
   }
 
@@ -244,12 +331,15 @@ function ChatPhase({
 
   if (ctx.state === "ended") {
     return (
-      <PostChatScreen
-        lastMatch={ctx.match}
-        onFindNew={onRetry}
-        onAdjustFilters={onAdjustFilters}
-        onReport={onOpenPostReport}
-      />
+      <>
+        <PostChatScreen
+          lastMatch={ctx.match}
+          onFindNew={onRetry}
+          onAdjustFilters={onAdjustFilters}
+          onReport={onOpenPostReport}
+        />
+        <WalletCorner />
+      </>
     );
   }
 
@@ -260,6 +350,8 @@ function ChatPhase({
       onNext={onNext}
       onEnd={onEnd}
       onCameraModeChange={onCameraModeChange}
+      signaling={signaling as ReturnType<ReturnType<typeof useVideoChat>["getSignaling"]>}
+      selfId={selfId}
     />
   );
 }
@@ -268,27 +360,16 @@ function Landing({ onStart }: { onStart: () => void }) {
   const [info, setInfo] = useState<InfoTopic | null>(null);
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-black text-white">
-      {/* Full-bleed background image with dark gradient overlay */}
-      <img
-        src={bgImage.url}
-        alt=""
-        aria-hidden
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.35)_45%,rgba(0,0,0,0.85)_100%)]"
-      />
-
+    <div className="relative flex min-h-dvh flex-col text-white">
       <div className="relative flex flex-1 flex-col justify-between px-6 pt-[max(3rem,env(safe-area-inset-top))] animate-float-up">
-        <header className="flex items-center pt-6">
+        <header className="flex items-center justify-between pt-6">
           <img
             src={vidmateLogo}
             alt="Vidmate"
             className="h-8 w-auto select-none"
             draggable={false}
           />
+          <WalletBadge />
         </header>
 
         <div>

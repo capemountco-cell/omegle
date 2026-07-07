@@ -8,13 +8,17 @@ import { submitReport } from "@/lib/safetyService";
 import { logReport } from "@/lib/reportService";
 import { haptic } from "@/lib/haptics";
 import type { ChatContext } from "@/hooks/useVideoChat";
+import type { SignalingAdapter } from "@/services/supabaseSignalingService";
+import { useMutualReveal } from "@/hooks/useMutualReveal";
 import { LocalPreview } from "./LocalPreview";
 import { BottomControls } from "./BottomControls";
 import { ReportModal } from "./ReportModal";
 import { Reactions } from "./Reactions";
 import { Icebreaker } from "./Icebreaker";
 import { GlassButton } from "./GlassButton";
-import { GlassPanel } from "./GlassPanel";
+import { PremiumActionsMenu } from "./PremiumActionsMenu";
+import { MutualRevealSheet } from "./MutualRevealSheet";
+import { Sheet } from "./Sheet";
 
 interface Props {
   ctx: ChatContext;
@@ -22,6 +26,8 @@ interface Props {
   onNext: () => void;
   onEnd: () => void;
   onCameraModeChange: (m: CameraMode) => void;
+  signaling: SignalingAdapter | null;
+  selfId: string | null;
 }
 
 export function VideoCallView({
@@ -30,12 +36,23 @@ export function VideoCallView({
   onNext,
   onEnd,
   onCameraModeChange,
+  signaling,
+  selfId,
 }: Props) {
   const { localStream, remoteStream, match, state, cameraMode } = ctx;
   const [muted, setMuted] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [revealOpen, setRevealOpen] = useState(false);
   const remoteRef = useRef<HTMLVideoElement>(null);
+
+  const reveal = useMutualReveal({
+    signaling,
+    selfId,
+    peerId: match?.peerId ?? null,
+    matchId: match?.matchId ?? null,
+    active: state === "connected",
+    onReveal: onCameraModeChange,
+  });
 
   useEffect(() => {
     if (remoteRef.current && remoteStream) {
@@ -55,7 +72,7 @@ export function VideoCallView({
     onCameraModeChange(cameraMode === "off" ? "privacy" : "off");
   };
 
-  const confirmReveal = () => {
+  const confirmSoloReveal = () => {
     haptic("medium");
     onCameraModeChange("open");
     setRevealOpen(false);
@@ -95,6 +112,7 @@ export function VideoCallView({
 
   const showRemote = !!remoteStream && state === "connected";
   const cameraOff = cameraMode === "off";
+  const revealBusy = reveal.state.kind !== "hidden";
 
   return (
     <div className="relative min-h-dvh bg-black text-white overflow-hidden">
@@ -134,7 +152,7 @@ export function VideoCallView({
         )}
       </div>
 
-      {/* Metadata */}
+      {/* Metadata + premium action rail */}
       <div className="absolute left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex flex-col items-center gap-2">
         <div className="inline-flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-full border border-white/[0.08] bg-black/50 px-4 py-2 text-xs font-medium tracking-tight backdrop-blur-2xl animate-float-up">
           <Globe2 className="h-3.5 w-3.5 shrink-0 text-white/70" strokeWidth={2} />
@@ -151,21 +169,27 @@ export function VideoCallView({
           )}
         </div>
 
-        {cameraMode === "privacy" && (
-          <button
-            type="button"
-            onClick={() => setRevealOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-semibold tracking-tight text-emerald-100 backdrop-blur-2xl transition-colors hover:bg-emerald-400/15 active:scale-[0.98] animate-float-up"
-            aria-label="Reveal camera"
-          >
-            <Shield className="h-3 w-3" strokeWidth={2.25} />
-            Privacy Mode On
-            <span className="text-emerald-200/70">·</span>
-            <span className="inline-flex items-center gap-0.5 text-emerald-50">
-              <Eye className="h-3 w-3" strokeWidth={2.25} />
-              Reveal
-            </span>
-          </button>
+        {cameraMode === "privacy" && state === "connected" && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRevealOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold tracking-tight text-white/85 backdrop-blur-2xl transition-colors hover:bg-white/[0.1] active:scale-[0.98] animate-float-up"
+              aria-label="Reveal your camera"
+            >
+              <Shield className="h-3 w-3" strokeWidth={2.25} />
+              Private
+              <span className="text-white/40">·</span>
+              <span className="inline-flex items-center gap-0.5 text-white">
+                <Eye className="h-3 w-3" strokeWidth={2.25} />
+                Reveal
+              </span>
+            </button>
+            <PremiumActionsMenu
+              onMutualReveal={() => void reveal.send()}
+              revealActive={revealBusy}
+            />
+          </div>
         )}
       </div>
 
@@ -217,61 +241,49 @@ export function VideoCallView({
         onSubmit={handleReport}
       />
 
-      {revealOpen && (
-        <RevealConfirm
-          onCancel={() => setRevealOpen(false)}
-          onConfirm={confirmReveal}
-        />
-      )}
-    </div>
-  );
-}
+      <MutualRevealSheet
+        state={reveal.state}
+        onCancel={reveal.cancel}
+        onAccept={reveal.accept}
+        onDecline={reveal.decline}
+        onClose={reveal.close}
+      />
 
-function RevealConfirm({
-  onCancel,
-  onConfirm,
-}: {
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-md sm:items-center">
-      <GlassPanel className="m-4 flex w-full max-w-sm flex-col gap-4 p-6 animate-float-up">
-        <div className="flex items-center gap-3">
+      <Sheet
+        open={revealOpen}
+        onClose={() => setRevealOpen(false)}
+        labelledBy="solo-reveal-title"
+      >
+        <div className="mb-4 flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06]">
             <Eye className="h-5 w-5 text-white" strokeWidth={1.75} />
           </span>
           <div>
-            <h3 className="text-[17px] font-semibold text-white">
+            <h3 id="solo-reveal-title" className="text-[17px] font-semibold text-white">
               Reveal your camera to this person?
             </h3>
+            <p className="mt-1 text-[13px] text-white/55">
+              They'll see you clearly. You'll go back to Privacy Mode on your
+              next chat.
+            </p>
           </div>
         </div>
-        <p className="text-[13.5px] leading-relaxed text-white/60">
-          They'll see your camera clearly for the rest of this chat. You can
-          switch back to Privacy Mode from your next chat.
-        </p>
         <div className="mt-1 flex gap-2">
           <GlassButton
             variant="secondary"
             className="flex-1"
-            onClick={onCancel}
+            onClick={() => setRevealOpen(false)}
           >
             Cancel
           </GlassButton>
-          <GlassButton className="flex-1" onClick={onConfirm}>
+          <GlassButton className="flex-1" onClick={confirmSoloReveal}>
             Reveal Camera
           </GlassButton>
         </div>
-      </GlassPanel>
+        <p className="mt-3 text-center text-[11px] text-white/40">
+          Prefer to reveal together? Try Mutual Reveal for a shared moment.
+        </p>
+      </Sheet>
     </div>
   );
 }
