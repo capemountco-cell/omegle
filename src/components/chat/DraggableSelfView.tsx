@@ -16,9 +16,11 @@ const STORAGE_KEY = "vidmate.selfview.pos.v1";
 const SIZE = { w: 112, h: 160 }; // matches w-28 h-40
 const EDGE_PAD = 12;
 // Reserved zones (approximate — measured from the current VideoCallView).
-// top: metadata chip + premium row (~ safe-top + 96)
-// bottom: bottom controls + icebreaker/reactions (~ 224 from bottom)
-const RESERVED_TOP = 112;
+// top: safe-area top + metadata chip + spotlight timer + Private/Reveal row
+//      + premium actions menu — needs enough clearance so the self-view
+//      never covers the Mutual Reveal button on smaller screens.
+// bottom: bottom controls + icebreaker + reactions row.
+const RESERVED_TOP = 200;
 const RESERVED_BOTTOM = 232;
 
 interface Pos {
