@@ -98,6 +98,7 @@ export type Database = {
           interests: string[]
           language: string | null
           last_seen: string
+          pin: string | null
           preferred_gender: string | null
           session_token: string
           status: Database["public"]["Enums"]["chat_status"]
@@ -113,6 +114,7 @@ export type Database = {
           interests?: string[]
           language?: string | null
           last_seen?: string
+          pin?: string | null
           preferred_gender?: string | null
           session_token?: string
           status?: Database["public"]["Enums"]["chat_status"]
@@ -128,6 +130,7 @@ export type Database = {
           interests?: string[]
           language?: string | null
           last_seen?: string
+          pin?: string | null
           preferred_gender?: string | null
           session_token?: string
           status?: Database["public"]["Enums"]["chat_status"]
@@ -200,6 +203,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pin_attempt_log: {
+        Row: {
+          attempted_at: string
+          session_id: string
+        }
+        Insert: {
+          attempted_at?: string
+          session_id: string
+        }
+        Update: {
+          attempted_at?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
+      pin_join_requests: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          pin: string
+          requester_session: string
+          status: string
+          target_session: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          pin: string
+          requester_session: string
+          status?: string
+          target_session: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          pin?: string
+          requester_session?: string
+          status?: string
+          target_session?: string
+        }
+        Relationships: []
       }
       processed_stripe_events: {
         Row: {
@@ -307,6 +355,14 @@ export type Database = {
         Args: { p_session_id: string; p_token: string }
         Returns: undefined
       }
+      cancel_join_request: {
+        Args: {
+          p_request_id: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: undefined
+      }
       credit_coins_from_stripe: {
         Args: {
           p_amount: number
@@ -324,6 +380,10 @@ export type Database = {
           p_session_token: string
         }
         Returns: undefined
+      }
+      ensure_session_pin: {
+        Args: { p_session_id: string; p_session_token: string }
+        Returns: string
       }
       get_wallet_balance: { Args: { p_anonymous_id: string }; Returns: number }
       join_queue: {
@@ -382,6 +442,19 @@ export type Database = {
           p_session_token: string
         }
         Returns: string
+      }
+      request_join_by_pin: {
+        Args: { p_pin: string; p_session_id: string; p_session_token: string }
+        Returns: Json
+      }
+      respond_join_request: {
+        Args: {
+          p_accept: boolean
+          p_request_id: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: Json
       }
       spend_coins: {
         Args: {
