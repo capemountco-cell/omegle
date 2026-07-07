@@ -1,6 +1,6 @@
-import { useEffect } from "react";
-import { ShieldCheck, Scale, Lock, X, type LucideIcon } from "lucide-react";
+import { ShieldCheck, Scale, Lock, type LucideIcon } from "lucide-react";
 import { GlassButton } from "./GlassButton";
+import { Sheet } from "./Sheet";
 
 export type InfoTopic = "safety" | "rules" | "privacy";
 
