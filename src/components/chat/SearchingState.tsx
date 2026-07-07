@@ -50,9 +50,24 @@ export function SearchingState({
 }: Props) {
   const [msgIdx, setMsgIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    if (state !== "searching" && state !== "idle") return;
+  const [joinOpen, setJoinOpen] = useState(false);
+  const {
+    pin,
+    incoming,
+    outbound,
+    requestJoin,
+    respond,
+    cancelOutbound,
+    dismissIncoming,
+  } = usePinSession({
+    enabled: state === "searching" || state === "idle",
+    onResponse: (_id, status) => {
+      if (status === "declined") toast.info("Request declined.");
+      else if (status === "expired") toast.info("Request expired.");
+      else if (status === "cancelled") toast.info("Request cancelled.");
+      if (status !== "accepted") setJoinOpen(false);
+    },
+  });
     const id = setInterval(
       () => setMsgIdx((i) => (i + 1) % SEARCH_MESSAGES.length),
       2000,
