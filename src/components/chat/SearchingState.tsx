@@ -68,6 +68,9 @@ export function SearchingState({
       if (status !== "accepted") setJoinOpen(false);
     },
   });
+
+  useEffect(() => {
+    if (state !== "searching" && state !== "idle") return;
     const id = setInterval(
       () => setMsgIdx((i) => (i + 1) % SEARCH_MESSAGES.length),
       2000,
