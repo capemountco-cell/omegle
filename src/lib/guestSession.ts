@@ -17,7 +17,7 @@ const FILTERS_KEY = "guest.filters.v1";
 const GUEST_ID_KEY = "guest.id.v1";
 
 export const defaultFilters: GuestFilters = {
-  gender: "other",
+  gender: "male",
   matchWith: "everyone",
   ageRange: "18-24",
   country: "all",

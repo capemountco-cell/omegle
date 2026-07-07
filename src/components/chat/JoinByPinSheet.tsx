@@ -67,20 +67,16 @@ export function JoinByPinSheet({
 
   return (
     <Sheet open={open} onClose={pending ? undefined : onClose} labelledBy="join-pin-title" showClose={!pending} dismissable={!pending}>
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06]">
-          <KeyRound className="h-5 w-5 text-white" strokeWidth={1.75} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 id="join-pin-title" className="text-[17px] font-semibold text-white">
-            {pending ? "Request sent" : "Join by PIN"}
-          </h3>
-          <p className="mt-1 text-[13px] leading-snug text-white/55">
-            {pending
-              ? "Waiting for them to accept your request."
-              : "Enter the 6-digit PIN they shared with you."}
-          </p>
-        </div>
+      <div>
+        <h3 id="join-pin-title" className="flex items-center gap-2 text-[17px] font-semibold text-white">
+          <KeyRound className="h-4 w-4 text-white/70" strokeWidth={1.75} aria-hidden />
+          {pending ? "Request sent" : "Join by PIN"}
+        </h3>
+        <p className="mt-1 text-[13px] leading-snug text-white/55">
+          {pending
+            ? "Waiting for them to accept your request."
+            : "Enter the 6-digit PIN they shared with you."}
+        </p>
       </div>
 
       {pending ? (
