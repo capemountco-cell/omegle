@@ -20,6 +20,7 @@ import { MutualRevealSheet } from "./MutualRevealSheet";
 import { Sheet } from "./Sheet";
 import { DraggableSelfView } from "./DraggableSelfView";
 import { SpotlightTimer } from "./SpotlightTimer";
+import { PinButton } from "./PinButton";
 
 interface Props {
   ctx: ChatContext;
@@ -151,6 +152,11 @@ export function VideoCallView({
             </p>
           </div>
         )}
+      </div>
+
+      {/* PIN stays one tap away even mid-call. */}
+      <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20">
+        <PinButton />
       </div>
 
       {/* Metadata + premium action rail */}

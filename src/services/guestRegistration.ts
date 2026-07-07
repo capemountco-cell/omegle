@@ -52,6 +52,20 @@ function loadSession(): { sessionId: string; sessionToken: string } | null {
   return null;
 }
 
+// Lightweight subscribers notified whenever the cached identity changes, so
+// long-lived consumers (e.g. the PIN provider) can attach the moment a guest
+// session first exists — without polling.
+const identityListeners = new Set<(id: GuestIdentity) => void>();
+
+export function onIdentity(cb: (id: GuestIdentity) => void): () => void {
+  identityListeners.add(cb);
+  const cached = getCachedIdentity();
+  if (cached) cb(cached);
+  return () => {
+    identityListeners.delete(cb);
+  };
+}
+
 function saveSession(s: { sessionId: string; sessionToken: string }) {
   if (typeof window === "undefined") return;
   try {
@@ -59,6 +73,12 @@ function saveSession(s: { sessionId: string; sessionToken: string }) {
   } catch {
     /* ignore */
   }
+  const id: GuestIdentity = {
+    anonymousId: getAnonymousId(),
+    sessionId: s.sessionId,
+    sessionToken: s.sessionToken,
+  };
+  identityListeners.forEach((cb) => cb(id));
 }
 
 function toBackendFilters(f: GuestFilters) {

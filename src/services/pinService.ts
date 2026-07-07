@@ -14,6 +14,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { GuestIdentity } from "./guestRegistration";
+import type { MatchResult } from "./supabaseMatchmakingService";
 
 export interface IncomingPinRequest {
   requestId: string;
@@ -35,7 +36,16 @@ export type PinResponseStatus = "accepted" | "declined" | "expired" | "cancelled
 interface Listener {
   onIncoming?: (req: IncomingPinRequest) => void;
   onRequestExpired?: (requestId: string) => void;
-  onResponse?: (requestId: string, status: PinResponseStatus) => void;
+  /**
+   * Fired when one of OUR outbound requests resolves. On "accepted" the
+   * `match` is populated so a requester who isn't running the matchmaking
+   * listener can connect directly.
+   */
+  onResponse?: (
+    requestId: string,
+    status: PinResponseStatus,
+    match?: MatchResult | null,
+  ) => void;
 }
 
 /** Formats a raw PIN into "483 921" for display. */
@@ -54,7 +64,13 @@ export class PinService {
   /** Attach to a session; ensures a PIN exists and starts listening. */
   async attach(identity: GuestIdentity): Promise<string> {
     if (this.identity?.sessionId === identity.sessionId && this.pin) return this.pin;
-    this.detach();
+    // Only reset the realtime channel — NOT the subscriber set. Long-lived
+    // consumers (the PinProvider) register listeners independently of which
+    // session is attached and must survive an (in practice rare) re-attach.
+    if (this.channel) {
+      supabase.removeChannel(this.channel);
+      this.channel = null;
+    }
     this.identity = identity;
 
     const { data, error } = await supabase.rpc("ensure_session_pin", {
@@ -86,8 +102,31 @@ export class PinService {
       this.listeners.forEach((l) => l.onIncoming?.(req));
     });
     this.channel.on("broadcast", { event: "pin_response" }, ({ payload }) => {
-      const p = payload as { request_id: string; status: PinResponseStatus };
-      this.listeners.forEach((l) => l.onResponse?.(p.request_id, p.status));
+      const p = payload as {
+        request_id: string;
+        status: PinResponseStatus;
+        match_id?: string;
+        peer_session_id?: string;
+        is_caller?: boolean;
+        peer_country?: string | null;
+        peer_age_range?: string | null;
+        peer_interests?: string[] | null;
+      };
+      let match: MatchResult | null = null;
+      if (p.status === "accepted" && p.match_id && p.peer_session_id) {
+        match = {
+          matchId: p.match_id,
+          peerId: p.peer_session_id,
+          isCaller: p.is_caller ?? true,
+          peerFilters: {
+            country: p.peer_country ?? undefined,
+            ageRange: (p.peer_age_range ?? undefined) as never,
+            interests: p.peer_interests ?? [],
+          },
+          sharedInterests: [],
+        };
+      }
+      this.listeners.forEach((l) => l.onResponse?.(p.request_id, p.status, match));
     });
     await new Promise<void>((resolve, reject) => {
       this.channel!.subscribe((status, err) => {
@@ -130,15 +169,20 @@ export class PinService {
     };
   }
 
-  async respond(requestId: string, accept: boolean): Promise<void> {
+  async respond(
+    requestId: string,
+    accept: boolean,
+  ): Promise<{ status: string; matchId: string | null }> {
     if (!this.identity) throw new Error("no_session");
-    const { error } = await supabase.rpc("respond_join_request", {
+    const { data, error } = await supabase.rpc("respond_join_request", {
       p_session_id: this.identity.sessionId,
       p_session_token: this.identity.sessionToken,
       p_request_id: requestId,
       p_accept: accept,
     });
     if (error) throw new Error(mapPinError(error.message));
+    const p = (data ?? {}) as { status?: string; match_id?: string };
+    return { status: p.status ?? (accept ? "accepted" : "declined"), matchId: p.match_id ?? null };
   }
 
   async cancelOutbound(requestId: string): Promise<void> {
