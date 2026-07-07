@@ -170,6 +170,10 @@ export function VideoCallView({
           )}
         </div>
 
+        <SpotlightTimer compact />
+
+
+
         {cameraMode === "privacy" && state === "connected" && (
           <div className="flex items-center gap-2">
             <button
