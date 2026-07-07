@@ -52,7 +52,13 @@ export function FilterSetup({
         <Field label="I am">
           <FilterChips
             value={f.gender}
-            onChange={(v) => update("gender", v as GuestFilters["gender"])}
+            onChange={(v) => {
+              const gender = v as GuestFilters["gender"];
+              update("gender", gender);
+              // Gender-based privacy default: female = privacy on, male = off.
+              if (gender === "female") onCameraModeChange("privacy");
+              else if (gender === "male") onCameraModeChange("open");
+            }}
             options={[
               { value: "male", label: "Male" },
               { value: "female", label: "Female" },
@@ -60,6 +66,7 @@ export function FilterSetup({
             ]}
           />
         </Field>
+
 
         <Field label="Match with">
           <FilterChips

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import type { GuestFilters } from "@/lib/guestSession";
@@ -20,12 +20,15 @@ import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
 import { SearchingState } from "./SearchingState";
 import { VideoCallView } from "./VideoCallView";
-import { AuroraBackdrop } from "./AuroraBackdrop";
+
 import { SafetyReminder } from "./SafetyReminder";
 import { PostChatScreen } from "./PostChatScreen";
 import { ReportModal } from "./ReportModal";
 import { MatchedTransition } from "./MatchedTransition";
 import { InfoSheet, type InfoTopic } from "./InfoSheet";
+import vidmateLogo from "@/assets/vidmate_logo.svg";
+import bgImage from "@/assets/bg_img.png.asset.json";
+
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
@@ -38,6 +41,8 @@ export function VideoChatPage() {
   );
   const [showSafety, setShowSafety] = useState(false);
   const [postChatReport, setPostChatReport] = useState(false);
+  const pendingFiltersRef = useRef<GuestFilters | null>(null);
+
 
   useEffect(() => {
     setFilters(loadFilters());
@@ -72,9 +77,9 @@ export function VideoChatPage() {
     setPhase("setup");
   };
 
-  const beginSearch = () => {
+  const beginSearch = (f: GuestFilters) => {
     setPhase("chat");
-    void startSearching();
+    void startSearching(f);
   };
 
   const onStartSearching = (f: GuestFilters) => {
@@ -82,16 +87,20 @@ export function VideoChatPage() {
     setFilters(f);
     if (!hasAcknowledgedSafety()) {
       setShowSafety(true);
+      // Stash filters for the safety-continue path.
+      pendingFiltersRef.current = f;
       return;
     }
-    beginSearch();
+    beginSearch(f);
   };
 
   const onSafetyContinue = () => {
     acknowledgeSafety();
     setShowSafety(false);
-    beginSearch();
+    beginSearch(pendingFiltersRef.current ?? filters);
+    pendingFiltersRef.current = null;
   };
+
 
   const backToSetup = () => {
     end();
@@ -259,68 +268,76 @@ function Landing({ onStart }: { onStart: () => void }) {
   const [info, setInfo] = useState<InfoTopic | null>(null);
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden px-6 pt-[max(3rem,env(safe-area-inset-top))]">
-      <AuroraBackdrop />
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-black text-white">
+      {/* Full-bleed background image with dark gradient overlay */}
+      <img
+        src={bgImage.url}
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.35)_45%,rgba(0,0,0,0.85)_100%)]"
+      />
 
-      <div className="relative flex flex-1 flex-col justify-between animate-float-up">
-        <div className="pt-6">
-          <div className="flex items-center gap-2 text-white/70">
-            <div
-              className="h-7 w-7 rounded-full border border-white/20"
-              style={{
-                background:
-                  "conic-gradient(from 220deg, var(--orbit-accent), var(--orbit-accent-2), var(--orbit-accent-3), var(--orbit-accent))",
-              }}
-            />
-            <span className="text-sm font-medium tracking-[0.2em]">ORBIT</span>
-          </div>
+      <div className="relative flex flex-1 flex-col justify-between px-6 pt-[max(3rem,env(safe-area-inset-top))] animate-float-up">
+        <header className="flex items-center pt-6">
+          <img
+            src={vidmateLogo}
+            alt="Vidmate"
+            className="h-8 w-auto select-none"
+            draggable={false}
+          />
+        </header>
 
-          <p className="mt-10 text-xs uppercase tracking-[0.28em] text-white/40">
+        <div>
+          <p className="text-xs uppercase tracking-[0.28em] text-white/60">
             Anonymous · 18+
           </p>
-          <h1 className="mt-3 text-[2.75rem] font-semibold leading-[1.05] tracking-tight">
+          <h1 className="mt-3 text-[2.75rem] font-semibold leading-[1.05] tracking-tight drop-shadow-[0_2px_20px_rgba(0,0,0,0.6)]">
             Meet amazing
             <br />
             people around
             <br />
-            <span className="text-white/50">the world.</span>
+            <span className="text-white/70">the world.</span>
           </h1>
-          <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/60">
-            One tap. A real conversation with someone new — no accounts, no
-            noise.
+          <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/75 drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
+            One tap. A real conversation with someone new — no accounts, no bs.
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <footer className="flex flex-col gap-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <GlassButton size="lg" className="w-full" onClick={onStart}>
             Start Chatting
           </GlassButton>
-          <div className="flex justify-center gap-5 text-[13px] text-white/45">
+          <div className="flex justify-center gap-5 text-[13px] text-white/60">
             <button
               onClick={() => setInfo("safety")}
-              className="transition-colors hover:text-white/80"
+              className="transition-colors hover:text-white"
             >
               Safety
             </button>
-            <span className="text-white/15">·</span>
+            <span className="text-white/20">·</span>
             <button
               onClick={() => setInfo("rules")}
-              className="transition-colors hover:text-white/80"
+              className="transition-colors hover:text-white"
             >
               Community Rules
             </button>
-            <span className="text-white/15">·</span>
+            <span className="text-white/20">·</span>
             <button
               onClick={() => setInfo("privacy")}
-              className="transition-colors hover:text-white/80"
+              className="transition-colors hover:text-white"
             >
               Privacy
             </button>
           </div>
-        </div>
+        </footer>
       </div>
 
       {info && <InfoSheet topic={info} onClose={() => setInfo(null)} />}
     </div>
+
   );
 }
