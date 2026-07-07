@@ -272,6 +272,8 @@ export function SearchingState({
 
         <SpotlightTimer />
 
+        <SessionPinCard pin={pin} onJoinByPin={() => setJoinOpen(true)} />
+
         {/* Subtle elapsed timer */}
         <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-white/30 uppercase">
           <Clock className="h-3 w-3" />
