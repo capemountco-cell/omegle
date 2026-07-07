@@ -25,8 +25,25 @@ export function PostChatScreen({
   const canReport = !!lastMatch;
 
   return (
-    <div className="flex min-h-dvh flex-col justify-between bg-black px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 text-center animate-float-up">
+    <div className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-black px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
+      <img
+        src={bgImage4.url}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        width={1024}
+        height={1536}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90 animate-fade-in"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.65)_50%,rgba(0,0,0,0.95)_100%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(0,0,0,0.75)_0%,transparent_65%)]"
+      />
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 text-center animate-float-up">
         <p className="text-xs font-medium uppercase tracking-[0.28em] text-white/40">
           Conversation ended
         </p>
