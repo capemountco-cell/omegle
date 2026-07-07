@@ -80,7 +80,7 @@ export function PostChatScreen({
         )}
       </div>
 
-      <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-col gap-2.5">
         <GlassButton
           size="lg"
           className="w-full"
