@@ -56,6 +56,36 @@ export type Database = {
           },
         ]
       }
+      coin_ledger: {
+        Row: {
+          anonymous_id: string
+          created_at: string
+          delta: number
+          id: string
+          metadata: Json
+          reason: string
+          stripe_event_id: string | null
+        }
+        Insert: {
+          anonymous_id: string
+          created_at?: string
+          delta: number
+          id?: string
+          metadata?: Json
+          reason: string
+          stripe_event_id?: string | null
+        }
+        Update: {
+          anonymous_id?: string
+          created_at?: string
+          delta?: number
+          id?: string
+          metadata?: Json
+          reason?: string
+          stripe_event_id?: string | null
+        }
+        Relationships: []
+      }
       guest_sessions: {
         Row: {
           age_range: string | null
@@ -171,6 +201,24 @@ export type Database = {
           },
         ]
       }
+      processed_stripe_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          processed_at: string
+        }
+        Insert: {
+          event_id: string
+          event_type: string
+          processed_at?: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          processed_at?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           created_at: string
@@ -226,6 +274,30 @@ export type Database = {
           },
         ]
       }
+      wallets: {
+        Row: {
+          anonymous_id: string
+          balance: number
+          created_at: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          anonymous_id: string
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          anonymous_id?: string
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -235,6 +307,16 @@ export type Database = {
         Args: { p_session_id: string; p_token: string }
         Returns: undefined
       }
+      credit_coins_from_stripe: {
+        Args: {
+          p_amount: number
+          p_anonymous_id: string
+          p_event_type: string
+          p_metadata?: Json
+          p_stripe_event_id: string
+        }
+        Returns: Json
+      }
       end_match: {
         Args: {
           p_match_id: string
@@ -243,6 +325,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_wallet_balance: { Args: { p_anonymous_id: string }; Returns: number }
       join_queue: {
         Args: {
           p_preferences: Json
@@ -289,6 +372,16 @@ export type Database = {
           p_session_token: string
         }
         Returns: string
+      }
+      spend_coins: {
+        Args: {
+          p_amount: number
+          p_metadata?: Json
+          p_reason: string
+          p_session_id: string
+          p_session_token: string
+        }
+        Returns: number
       }
     }
     Enums: {
