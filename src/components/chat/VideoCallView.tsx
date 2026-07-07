@@ -10,7 +10,6 @@ import { haptic } from "@/lib/haptics";
 import type { ChatContext } from "@/hooks/useVideoChat";
 import type { SignalingAdapter } from "@/services/supabaseSignalingService";
 import { useMutualReveal } from "@/hooks/useMutualReveal";
-import { LocalPreview } from "./LocalPreview";
 import { BottomControls } from "./BottomControls";
 import { ReportModal } from "./ReportModal";
 import { Reactions } from "./Reactions";
@@ -19,6 +18,8 @@ import { GlassButton } from "./GlassButton";
 import { PremiumActionsMenu } from "./PremiumActionsMenu";
 import { MutualRevealSheet } from "./MutualRevealSheet";
 import { Sheet } from "./Sheet";
+import { DraggableSelfView } from "./DraggableSelfView";
+import { SpotlightTimer } from "./SpotlightTimer";
 
 interface Props {
   ctx: ChatContext;
