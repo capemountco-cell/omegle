@@ -14,7 +14,7 @@ import { SpotlightTimer } from "./SpotlightTimer";
 
 export function SpotlightCTA({ className }: { className?: string }) {
   const { active } = useSpotlight();
-  const { spend, openPaywall } = useWallet();
+  const { spend, openPaywall, balance } = useWallet();
   const [loading, setLoading] = useState(false);
   const action = PREMIUM_ACTIONS.spotlight;
 
