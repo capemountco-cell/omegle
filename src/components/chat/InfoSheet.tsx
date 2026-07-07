@@ -101,85 +101,63 @@ export function InfoSheet({ topic, onClose }: Props) {
   const c = CONTENT[topic];
   const Icon = c.icon;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={`info-title-${topic}`}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center animate-fade-in"
-      onClick={onClose}
+    <Sheet
+      open
+      onClose={onClose}
+      labelledBy={`info-title-${topic}`}
+      showClose
+      size="md"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-t-[28px] border border-white/[0.08] bg-neutral-950/95 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.6)] sm:rounded-3xl animate-scale-in"
-      >
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white/90"
+      <div className="mb-5 flex items-center gap-3 pr-10">
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06]"
+          style={{ boxShadow: "var(--orbit-glow)" }}
         >
-          <X className="h-4 w-4" strokeWidth={2} />
-        </button>
-
-        <div className="mb-5 flex items-center gap-3 pr-10">
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06]"
-            style={{ boxShadow: "var(--orbit-glow)" }}
+          <Icon className="h-5 w-5 text-white/85" strokeWidth={1.75} />
+        </div>
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.22em] text-white/40">
+            {c.eyebrow}
+          </p>
+          <h3
+            id={`info-title-${topic}`}
+            className="text-lg font-semibold tracking-tight text-white"
           >
-            <Icon className="h-5 w-5 text-white/85" strokeWidth={1.75} />
-          </div>
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-white/40">
-              {c.eyebrow}
-            </p>
-            <h3
-              id={`info-title-${topic}`}
-              className="text-lg font-semibold tracking-tight text-white"
-            >
-              {c.title}
-            </h3>
-          </div>
+            {c.title}
+          </h3>
         </div>
-
-        <div className="mb-5 max-h-[60vh] space-y-5 overflow-y-auto pr-1">
-          {c.sections.map((section) => (
-            <div key={section.heading ?? "s"}>
-              {section.heading && (
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-                  {section.heading}
-                </p>
-              )}
-              <ul className="space-y-2">
-                {section.items.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-[14px] leading-snug text-white/80"
-                  >
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-white/50" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          {c.footnote && (
-            <p className="text-center text-[12px] text-white/40">{c.footnote}</p>
-          )}
-        </div>
-
-        <GlassButton size="lg" className="w-full" onClick={onClose}>
-          Got it
-        </GlassButton>
       </div>
-    </div>
+
+      <div className="mb-5 max-h-[60vh] space-y-5 overflow-y-auto pr-1">
+        {c.sections.map((section) => (
+          <div key={section.heading ?? "s"}>
+            {section.heading && (
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
+                {section.heading}
+              </p>
+            )}
+            <ul className="space-y-2">
+              {section.items.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-[14px] leading-snug text-white/80"
+                >
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-white/50" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {c.footnote && (
+          <p className="text-center text-[12px] text-white/40">{c.footnote}</p>
+        )}
+      </div>
+
+      <GlassButton size="lg" className="w-full" onClick={onClose}>
+        Got it
+      </GlassButton>
+    </Sheet>
   );
 }
