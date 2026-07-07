@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import type { GuestFilters } from "@/lib/guestSession";
@@ -38,6 +38,8 @@ export function VideoChatPage() {
   );
   const [showSafety, setShowSafety] = useState(false);
   const [postChatReport, setPostChatReport] = useState(false);
+  const pendingFiltersRef = useRef<GuestFilters | null>(null);
+
 
   useEffect(() => {
     setFilters(loadFilters());
