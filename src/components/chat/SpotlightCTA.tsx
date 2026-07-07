@@ -36,6 +36,12 @@ export function SpotlightCTA({ className }: { className?: string }) {
     haptic("medium");
     setLoading(true);
     try {
+      // Pre-check balance so we never surface a raw "insufficient_funds"
+      // error — go straight to the wallet paywall instead.
+      if (balance < action.cost) {
+        openPaywall(action.label, action.cost);
+        return;
+      }
       const next = await spend({
         amount: action.cost,
         reason: "spotlight",
@@ -50,8 +56,9 @@ export function SpotlightCTA({ className }: { className?: string }) {
       setSpotlightUntil(until);
       toast.success("Spotlight active — priority matching on");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "spotlight_failed";
-      toast.error(`Couldn't activate Spotlight: ${message}`);
+      // Keep raw errors in the console only; never surface backend codes.
+      console.warn("[spotlight] activation failed", err);
+      openPaywall(action.label, action.cost);
     } finally {
       setLoading(false);
     }
