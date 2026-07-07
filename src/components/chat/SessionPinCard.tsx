@@ -30,32 +30,30 @@ export function SessionPinCard({ pin, onJoinByPin }: Props) {
 
   return (
     <div className="w-full max-w-sm animate-float-up">
-      <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-4 backdrop-blur-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
-              Your PIN
-            </p>
-            <p className="mt-1 font-mono text-[26px] font-semibold tabular-nums tracking-[0.14em] text-white">
-              {pin ? formatPin(pin) : "— — —"}
-            </p>
-            <p className="mt-1.5 text-[12px] leading-snug text-white/50">
-              Share this so someone can request to join you.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={copyPin}
-            disabled={!pin}
-            aria-label="Copy PIN"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/75 transition-all hover:bg-white/[0.09] hover:text-white active:scale-95 disabled:opacity-40"
-          >
-            {copied ? (
-              <Check className="h-4 w-4" strokeWidth={2.25} />
-            ) : (
-              <Copy className="h-3.5 w-3.5" strokeWidth={2} />
-            )}
-          </button>
+      <div className="relative rounded-3xl border border-white/10 bg-white/[0.035] p-4 backdrop-blur-xl">
+        <button
+          type="button"
+          onClick={copyPin}
+          disabled={!pin}
+          aria-label="Copy PIN"
+          className="absolute right-3 top-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/75 transition-all hover:bg-white/[0.09] hover:text-white active:scale-95 disabled:opacity-40"
+        >
+          {copied ? (
+            <Check className="h-4 w-4" strokeWidth={2.25} />
+          ) : (
+            <Copy className="h-3.5 w-3.5" strokeWidth={2} />
+          )}
+        </button>
+        <div className="flex flex-col items-center text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
+            Your PIN
+          </p>
+          <p className="mt-1 font-mono text-[26px] font-semibold tabular-nums tracking-[0.14em] text-white">
+            {pin ? formatPin(pin) : "— — —"}
+          </p>
+          <p className="mt-1.5 text-[12px] leading-snug text-white/50">
+            Share this so someone can request to join you.
+          </p>
         </div>
         <button
           type="button"
