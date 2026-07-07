@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { RefreshCw, Sparkles, X, UserSearch, Clock } from "lucide-react";
 import type { GuestFilters } from "@/lib/guestSession";
 import type { ChatState } from "@/hooks/useVideoChat";
 import { haptic } from "@/lib/haptics";
-import { usePinSession } from "@/hooks/usePinSession";
+import { usePin } from "@/state/PinProvider";
 import { LocalPreview } from "./LocalPreview";
 import { GlassButton } from "./GlassButton";
 import { ConnectionHUD } from "./ConnectionHUD";
 import { SpotlightTimer } from "./SpotlightTimer";
 import { SpotlightCTA } from "./SpotlightCTA";
 import { SessionPinCard } from "./SessionPinCard";
-import { JoinByPinSheet } from "./JoinByPinSheet";
-import { IncomingPinRequestSheet } from "./IncomingPinRequestSheet";
 
 interface Props {
   filters: GuestFilters;
@@ -51,24 +48,7 @@ export function SearchingState({
 }: Props) {
   const [msgIdx, setMsgIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [joinOpen, setJoinOpen] = useState(false);
-  const {
-    pin,
-    incoming,
-    outbound,
-    requestJoin,
-    respond,
-    cancelOutbound,
-    dismissIncoming,
-  } = usePinSession({
-    enabled: state === "searching" || state === "idle",
-    onResponse: (_id, status) => {
-      if (status === "declined") toast.info("Request declined.");
-      else if (status === "expired") toast.info("Request expired.");
-      else if (status === "cancelled") toast.info("Request cancelled.");
-      if (status !== "accepted") setJoinOpen(false);
-    },
-  });
+  const { pin, openJoinByPin } = usePin();
 
   useEffect(() => {
     if (state !== "searching" && state !== "idle") return;
@@ -273,7 +253,7 @@ export function SearchingState({
 
         <SpotlightTimer />
 
-        <SessionPinCard pin={pin} onJoinByPin={() => setJoinOpen(true)} />
+        <SessionPinCard pin={pin} onJoinByPin={openJoinByPin} />
 
         {/* Subtle elapsed timer */}
         <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-white/30 uppercase">
@@ -336,25 +316,6 @@ export function SearchingState({
           </GlassButton>
         )}
       </div>
-      <JoinByPinSheet
-        open={joinOpen}
-        pending={!!outbound}
-        pendingUntil={outbound?.expiresAt ?? null}
-        onClose={() => setJoinOpen(false)}
-        onSubmit={async (p) => {
-          await requestJoin(p);
-        }}
-        onCancelPending={() => {
-          void cancelOutbound();
-          setJoinOpen(false);
-        }}
-      />
-      <IncomingPinRequestSheet
-        request={incoming}
-        onAccept={() => respond(incoming!.requestId, true)}
-        onDecline={() => respond(incoming!.requestId, false)}
-        onDismiss={dismissIncoming}
-      />
     </div>
   );
 }

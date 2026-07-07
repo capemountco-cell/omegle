@@ -1,6 +1,13 @@
 // State machine + orchestration for the whole chat lifecycle.
 // Backed by Supabase RPCs + Realtime broadcast. UI stays presentational.
+//
+// The server (`active_matches`) is the single authoritative source of truth for
+// "am I in a match". This hook mirrors that into a `ChatState` and — crucially —
+// releases the server match on EVERY teardown path (cancel, error, failed
+// connect, unmount, next). Combined with the self-healing `join_queue`, that is
+// what keeps `already_in_match` from ever surfacing during normal use.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { GuestFilters } from "@/lib/guestSession";
 import {
@@ -44,6 +51,8 @@ export interface ChatContext {
   remoteStream: MediaStream | null;
   match: MatchResult | null;
   searchStartedAt: number | null;
+  /** True once a connection is taking unusually long (>8s) but still trying. */
+  slowConnecting: boolean;
   cameraMode: CameraMode;
 }
 
@@ -51,6 +60,33 @@ interface Args {
   localStream: MediaStream | null;
   filters: GuestFilters | null;
   cameraMode: CameraMode;
+}
+
+// Connection watchdog thresholds. After SLOW we surface reassuring copy but
+// keep trying; after FAIL we give up on this peer and auto-return to search.
+const CONNECT_SLOW_MS = 8_000;
+const CONNECT_FAIL_MS = 20_000;
+
+/** Never surface a raw backend error string to the user. */
+function friendlyError(raw: unknown): string {
+  const msg = (raw instanceof Error ? raw.message : String(raw ?? "")).toLowerCase();
+  if (msg.includes("camera") || msg.includes("filters not ready")) {
+    return "Camera or filters aren't ready yet.";
+  }
+  if (
+    msg.includes("already_in_match") ||
+    msg.includes("no_longer_available") ||
+    msg.includes("connection failed")
+  ) {
+    return "That connection couldn't be completed.";
+  }
+  if (msg.includes("session_not_found") || msg.includes("unauthorized")) {
+    return "Your session expired. Restarting…";
+  }
+  if (msg.includes("realtime") || msg.includes("signaling") || msg.includes("timed_out")) {
+    return "The network hiccuped. Trying again…";
+  }
+  return "Something went wrong. Let's try again.";
 }
 
 export function useVideoChat({ localStream, filters, cameraMode }: Args) {
@@ -61,6 +97,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     remoteStream: null,
     match: null,
     searchStartedAt: null,
+    slowConnecting: false,
     cameraMode,
   });
 
@@ -71,10 +108,13 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   const currentMatchRef = useRef<MatchResult | null>(null);
   const busyRef = useRef(false);
   const outgoingRef = useRef<OutgoingStreamHandle | null>(null);
+  const connectTimersRef = useRef<{ slow?: number; fail?: number }>({});
 
   const filtersRef = useRef(filters);
   const rawStreamRef = useRef(localStream);
   const cameraModeRef = useRef(cameraMode);
+  const stateRef = useRef<ChatState>(ctx.state);
+  const startSearchingRef = useRef<(o?: GuestFilters) => Promise<void>>();
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
@@ -85,6 +125,9 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     cameraModeRef.current = cameraMode;
     setCtx((c) => ({ ...c, cameraMode }));
   }, [cameraMode]);
+  useEffect(() => {
+    stateRef.current = ctx.state;
+  }, [ctx.state]);
 
   // Reuse cached identity from prior visit.
   useMemo(() => {
@@ -98,19 +141,53 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     outgoingRef.current = null;
   }, []);
 
+  const clearConnectTimers = useCallback(() => {
+    const t = connectTimersRef.current;
+    if (t.slow) window.clearTimeout(t.slow);
+    if (t.fail) window.clearTimeout(t.fail);
+    connectTimersRef.current = {};
+  }, []);
+
+  // Release the current server-side match so the authoritative state never
+  // lingers. Idempotent — clears the local ref so double calls are no-ops.
+  const releaseMatch = useCallback(() => {
+    const id = identityRef.current;
+    const m = currentMatchRef.current;
+    currentMatchRef.current = null;
+    if (!id || !m) return;
+    void supabase
+      .rpc("end_match", {
+        p_session_id: id.sessionId,
+        p_session_token: id.sessionToken,
+        p_match_id: m.matchId,
+      })
+      .then(undefined, () => {
+        /* best-effort; join_queue self-heals if this ever fails */
+      });
+  }, []);
+
   const teardownConnection = useCallback(() => {
+    clearConnectTimers();
     rtcRef.current?.close();
     rtcRef.current = null;
     signalingRef.current?.disconnect();
     signalingRef.current = null;
     disposeOutgoing();
-  }, [disposeOutgoing]);
+  }, [disposeOutgoing, clearConnectTimers]);
 
   const teardown = useCallback(() => {
     void matcherRef.current?.cancel();
     matcherRef.current = null;
+    releaseMatch();
     teardownConnection();
-  }, [teardownConnection]);
+  }, [teardownConnection, releaseMatch]);
+
+  // Auto-recover: silently tear down the failed attempt and slide back into a
+  // fresh search. No error page, no manual retry.
+  const recoverToSearch = useCallback((message?: string) => {
+    if (message) toast(message);
+    void startSearchingRef.current?.();
+  }, []);
 
   const beginConnection = useCallback(
     async (
@@ -119,7 +196,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       identity: GuestIdentity,
     ) => {
       currentMatchRef.current = match;
-      setCtx((c) => ({ ...c, state: "matched", match }));
+      setCtx((c) => ({ ...c, state: "matched", match, slowConnecting: false }));
 
       const signaling = createSignalingAdapter(match.matchId);
       signalingRef.current = signaling;
@@ -141,18 +218,16 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
           onConnectionState: (s) => {
             if (rtcRef.current !== rtc) return;
             if (s === "connected") {
-              setCtx((c) => ({ ...c, state: "connected" }));
+              clearConnectTimers();
+              setCtx((c) => ({ ...c, state: "connected", slowConnecting: false }));
               void supabase.rpc("mark_connected", {
                 p_session_id: identity.sessionId,
                 p_session_token: identity.sessionToken,
                 p_match_id: match.matchId,
               });
             } else if (s === "failed") {
-              setCtx((c) => ({
-                ...c,
-                state: "error",
-                errorMessage: "Connection failed.",
-              }));
+              // Don't strand the user on an error page — recover automatically.
+              recoverToSearch("Couldn't connect this time. Finding someone else…");
             } else if (s === "disconnected" || s === "closed") {
               setCtx((c) =>
                 c.state === "connected" ? { ...c, state: "ended" } : c,
@@ -162,102 +237,146 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
         },
       });
       rtcRef.current = rtc;
+
+      // Connection watchdog: reassure at 8s, auto-recover if never connected.
+      connectTimersRef.current.slow = window.setTimeout(() => {
+        if (rtcRef.current !== rtc) return;
+        if (stateRef.current !== "connected") {
+          setCtx((c) => ({ ...c, slowConnecting: true }));
+        }
+      }, CONNECT_SLOW_MS);
+      connectTimersRef.current.fail = window.setTimeout(() => {
+        if (rtcRef.current !== rtc) return;
+        if (stateRef.current !== "connected") {
+          recoverToSearch("Couldn't connect this time. Finding someone else…");
+        }
+      }, CONNECT_FAIL_MS);
+
       await rtc.start();
     },
-    [],
+    [clearConnectTimers, recoverToSearch],
   );
 
-  const startSearching = useCallback(async (override?: GuestFilters) => {
-    const currentFilters = override ?? filtersRef.current;
-    if (override) filtersRef.current = override;
-    const rawStream = rawStreamRef.current;
-    if (!rawStream || !currentFilters) {
-      setCtx((c) => ({
-        ...c,
-        state: "error",
-        errorMessage: "Camera or filters not ready.",
-      }));
-      return;
-    }
-    // Always tear down any in-flight search/connection so callers (e.g. a
-    // "Refresh search" tap) can restart cleanly without waiting on the
-    // previous attempt.
-    teardown();
-    busyRef.current = true;
+  const startSearching = useCallback(
+    async (override?: GuestFilters) => {
+      const currentFilters = override ?? filtersRef.current;
+      if (override) filtersRef.current = override;
+      const rawStream = rawStreamRef.current;
+      if (!rawStream || !currentFilters) {
+        setCtx((c) => ({
+          ...c,
+          state: "error",
+          errorMessage: "Camera or filters aren't ready yet.",
+        }));
+        return;
+      }
+      // Always tear down any in-flight search/connection so callers (a "Refresh
+      // search" tap, an auto-recover, a cancel) restart cleanly. teardown()
+      // releases the server match too, so no ghost sessions survive.
+      teardown();
+      busyRef.current = true;
 
-    try {
+      try {
+        const identity = await registerGuest(currentFilters);
+        identityRef.current = identity;
+        attachPresence(identity);
 
-      const identity = await registerGuest(currentFilters);
-      identityRef.current = identity;
-      attachPresence(identity);
+        const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
+        outgoingRef.current = outgoing;
 
+        setCtx({
+          state: "searching",
+          errorMessage: null,
+          localStream: outgoing.stream,
+          remoteStream: null,
+          match: null,
+          searchStartedAt: Date.now(),
+          slowConnecting: false,
+          cameraMode: cameraModeRef.current,
+        });
 
-      const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
-      outgoingRef.current = outgoing;
+        incrementChatsStarted();
+        pushInterestCombo(currentFilters.interests);
 
-      setCtx({
-        state: "searching",
-        errorMessage: null,
-        localStream: outgoing.stream,
-        remoteStream: null,
-        match: null,
-        searchStartedAt: Date.now(),
-        cameraMode: cameraModeRef.current,
-      });
+        const matcher = new SupabaseMatchmaker();
+        matcherRef.current = matcher;
+        const match = await matcher.findMatch(identity, currentFilters);
+        if (matcherRef.current !== matcher) return;
 
-      incrementChatsStarted();
-      pushInterestCombo(currentFilters.interests);
+        await beginConnection(match, outgoing.stream, identity);
+      } catch (err) {
+        if ((err as Error)?.message === "cancelled") return;
+        console.error("[chat] start error", err);
+        setCtx((c) => ({
+          ...c,
+          state: "error",
+          errorMessage: friendlyError(err),
+        }));
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [teardown, beginConnection],
+  );
 
-      const matcher = new SupabaseMatchmaker();
-      matcherRef.current = matcher;
-      const match = await matcher.findMatch(identity, currentFilters);
-      if (matcherRef.current !== matcher) return;
+  useEffect(() => {
+    startSearchingRef.current = startSearching;
+  }, [startSearching]);
 
-      await beginConnection(match, outgoing.stream, identity);
-    } catch (err) {
-      if ((err as Error)?.message === "cancelled") return;
-      console.error("[chat] start error", err);
-      setCtx((c) => ({
-        ...c,
-        state: "error",
-        errorMessage:
-          err instanceof Error ? err.message : "Something went wrong.",
-      }));
-    } finally {
-      busyRef.current = false;
-    }
-  }, [teardown, beginConnection]);
-
-  const endMatchOnServer = useCallback(async () => {
-    const id = identityRef.current;
-    const m = currentMatchRef.current;
-    if (!id || !m) return;
-    try {
-      await supabase.rpc("end_match", {
-        p_session_id: id.sessionId,
-        p_session_token: id.sessionToken,
-        p_match_id: m.matchId,
-      });
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  // Connect directly to a specific match — used by PIN accept, which skips the
+  // matchmaking queue entirely. Reuses the current camera stream + identity.
+  const connectToMatch = useCallback(
+    async (match: MatchResult) => {
+      const rawStream = rawStreamRef.current;
+      const identity = identityRef.current ?? getCachedIdentity();
+      if (!rawStream || !identity) {
+        toast("Camera isn't ready yet — open the app first.");
+        return;
+      }
+      teardown();
+      busyRef.current = true;
+      try {
+        identityRef.current = identity;
+        attachPresence(identity);
+        const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
+        outgoingRef.current = outgoing;
+        setCtx({
+          state: "matched",
+          errorMessage: null,
+          localStream: outgoing.stream,
+          remoteStream: null,
+          match,
+          searchStartedAt: Date.now(),
+          slowConnecting: false,
+          cameraMode: cameraModeRef.current,
+        });
+        await beginConnection(match, outgoing.stream, identity);
+      } catch (err) {
+        if ((err as Error)?.message === "cancelled") return;
+        console.error("[chat] pin connect error", err);
+        recoverToSearch("That connection couldn't be completed.");
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [teardown, beginConnection, recoverToSearch],
+  );
 
   const next = useCallback(() => {
     if (busyRef.current) return;
-    void endMatchOnServer();
+    // teardown (inside startSearching) releases the current match on the server.
     void startSearching();
-  }, [startSearching, endMatchOnServer]);
+  }, [startSearching]);
 
   const end = useCallback(() => {
-    void endMatchOnServer();
-    teardown();
+    teardown(); // releases the match + notifies the peer
     setCtx((c) => ({
       ...c,
       state: "ended",
       remoteStream: null,
+      slowConnecting: false,
     }));
-  }, [teardown, endMatchOnServer]);
+  }, [teardown]);
 
   const cancelSearch = useCallback(() => {
     teardown();
@@ -265,9 +384,16 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       ...c,
       state: "idle",
       match: null,
+      slowConnecting: false,
       localStream: rawStreamRef.current,
     }));
   }, [teardown]);
+
+  // Cancel a pending connection from the Matched/Connecting screen and slide
+  // straight back into searching — never leaving an `already_in_match` behind.
+  const cancelConnecting = useCallback(() => {
+    recoverToSearch();
+  }, [recoverToSearch]);
 
   /**
    * Change camera mode live during an active chat. Rebuilds the outgoing
@@ -300,7 +426,6 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
 
   useEffect(() => {
     const onBeforeUnload = () => {
-      void endMatchOnServer();
       teardown();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
@@ -308,14 +433,16 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       window.removeEventListener("beforeunload", onBeforeUnload);
       teardown();
     };
-  }, [teardown, endMatchOnServer]);
+  }, [teardown]);
 
   return {
     ctx,
     startSearching,
+    connectToMatch,
     next,
     end,
     cancelSearch,
+    cancelConnecting,
     applyCameraMode,
     // Escape hatches for premium actions (Mutual Reveal) that need to
     // piggy-back on the existing match signaling channel. Kept outside of

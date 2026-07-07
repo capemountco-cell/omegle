@@ -16,7 +16,10 @@ import type { CameraMode } from "@/lib/cameraMode";
 import { loadCameraMode, saveCameraMode } from "@/lib/cameraMode";
 import { logReport } from "@/lib/reportService";
 import { WalletProvider } from "@/state/WalletProvider";
+import { PinProvider } from "@/state/PinProvider";
+import type { MatchResult } from "@/services/supabaseMatchmakingService";
 import { GlassButton } from "./GlassButton";
+import { PinButton } from "./PinButton";
 import { PermissionGate } from "./PermissionGate";
 import { FilterSetup } from "./FilterSetup";
 import { SearchingState } from "./SearchingState";
@@ -77,9 +80,11 @@ function VideoChatPageInner() {
   const {
     ctx,
     startSearching,
+    connectToMatch,
     next,
     end,
     cancelSearch,
+    cancelConnecting,
     applyCameraMode,
     getSignaling,
     getSelfSessionId,
@@ -88,6 +93,13 @@ function VideoChatPageInner() {
     filters,
     cameraMode,
   });
+
+  // PIN accept connects directly (skips matchmaking). Make sure the chat phase
+  // is mounted so the connecting UI is visible wherever the accept happened.
+  const directConnect = (match: MatchResult) => {
+    setPhase("chat");
+    void connectToMatch(match);
+  };
 
   const handleCameraModeChange = (m: CameraMode) => {
     setCameraMode(m);
@@ -163,6 +175,11 @@ function VideoChatPageInner() {
   };
 
   return (
+    <PinProvider
+      chatState={ctx.state}
+      streamReady={!!stream}
+      onDirectConnect={directConnect}
+    >
     <div className="min-h-dvh bg-black text-white antialiased">
       {phase === "landing" && (
         <OnboardingBackdrop bgUrl={bgFor("landing")}>
@@ -193,6 +210,7 @@ function VideoChatPageInner() {
             cancelSearch();
             setPhase("setup");
           }}
+          onCancelConnecting={cancelConnecting}
           onNext={next}
           onEnd={end}
           onRetry={() => void startSearching()}
@@ -214,6 +232,7 @@ function VideoChatPageInner() {
 
       <Toaster />
     </div>
+    </PinProvider>
   );
 }
 
@@ -246,11 +265,15 @@ function OnboardingBackdrop({
   );
 }
 
-/** Floating wallet pill for surfaces that don't have their own header. */
+/**
+ * Floating top-right controls for surfaces without their own header. PIN sits
+ * immediately to the left of the coin balance, always one tap away.
+ */
 function WalletCorner() {
   return (
     <div className="pointer-events-none fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
-      <div className="pointer-events-auto">
+      <div className="pointer-events-auto flex items-center gap-2">
+        <PinButton />
         <WalletBadge />
       </div>
     </div>
@@ -261,6 +284,7 @@ function ChatPhase({
   ctx,
   filters,
   onCancel,
+  onCancelConnecting,
   onNext,
   onEnd,
   onRetry,
@@ -273,6 +297,7 @@ function ChatPhase({
   ctx: ReturnType<typeof useVideoChat>["ctx"];
   filters: GuestFilters;
   onCancel: () => void;
+  onCancelConnecting: () => void;
   onNext: () => void;
   onEnd: () => void;
   onRetry: () => void;
@@ -307,7 +332,9 @@ function ChatPhase({
       <MatchedTransition
         match={ctx.match}
         connecting={ctx.state === "connecting"}
+        slow={ctx.slowConnecting}
         searchStartedAt={ctx.searchStartedAt}
+        onCancel={onCancelConnecting}
       />
     );
   }
@@ -315,9 +342,11 @@ function ChatPhase({
   if (ctx.state === "error") {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <h2 className="text-2xl font-semibold text-white">Connection error</h2>
+        <h2 className="text-2xl font-semibold text-white">
+          That connection couldn't be completed
+        </h2>
         <p className="max-w-sm text-white/70">
-          {ctx.errorMessage ?? "Something went wrong."}
+          {ctx.errorMessage ?? "Let's try finding someone else."}
         </p>
         <div className="flex gap-3">
           <GlassButton variant="secondary" onClick={onAdjustFilters}>
@@ -369,7 +398,10 @@ function Landing({ onStart }: { onStart: () => void }) {
             className="h-8 w-auto select-none"
             draggable={false}
           />
-          <WalletBadge />
+          <div className="flex items-center gap-2">
+            <PinButton />
+            <WalletBadge />
+          </div>
         </header>
 
         <div>

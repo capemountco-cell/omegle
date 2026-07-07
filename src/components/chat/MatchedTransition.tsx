@@ -1,22 +1,40 @@
-import { Globe2, Sparkles } from "lucide-react";
+import { Globe2, Sparkles, X } from "lucide-react";
 import type { MatchResult } from "@/services/supabaseMatchmakingService";
 import { ConnectionHUD } from "./ConnectionHUD";
+import { GlassButton } from "./GlassButton";
 
 interface Props {
   match: MatchResult | null;
   /** true once WebRTC negotiation has started but remote video hasn't arrived */
   connecting: boolean;
+  /** true once the connection is taking longer than usual but is still trying */
+  slow: boolean;
   searchStartedAt: number | null;
+  /** Abort the pending connection and return to searching. Always available. */
+  onCancel: () => void;
 }
 
 /**
- * Brief 1–2s celebratory hand-off shown between "matched" and the first
- * remote video frame. Purely visual — the underlying state machine advances
- * on its own; this screen just fades out when VideoCallView mounts.
+ * The hand-off between "matched" and the first remote video frame. Makes it
+ * obvious the connection has already begun, and — critically — always offers a
+ * graceful escape (Cancel) so a stalled connection can never trap the user.
+ * After ~8s it softens into a "still connecting" state; the underlying state
+ * machine auto-recovers to searching if it ultimately can't connect.
  */
-export function MatchedTransition({ match, connecting, searchStartedAt }: Props) {
+export function MatchedTransition({
+  match,
+  connecting,
+  slow,
+  searchStartedAt,
+  onCancel,
+}: Props) {
   const country = match?.peerFilters.country;
   const shared = match?.sharedInterests ?? [];
+
+  const title = slow ? "Still connecting…" : "Connecting you…";
+  const sub = slow
+    ? "We're finding the fastest route to your conversation."
+    : "We found someone — setting up your connection.";
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-black px-6 text-center">
@@ -40,11 +58,12 @@ export function MatchedTransition({ match, connecting, searchStartedAt }: Props)
 
         <div className="space-y-2">
           <p className="text-xs font-medium uppercase tracking-[0.28em] text-white/50">
-            Matched
+            Match found
           </p>
           <h2 className="text-[2rem] font-semibold leading-tight tracking-tight text-white">
-            Say hello.
+            {title}
           </h2>
+          <p className="mx-auto max-w-xs text-[14px] text-white/55">{sub}</p>
         </div>
 
         {(country || shared.length > 0) && (
@@ -70,13 +89,20 @@ export function MatchedTransition({ match, connecting, searchStartedAt }: Props)
           </div>
         )}
 
-        <p className="text-[13px] text-white/45">
-          {connecting ? "Connecting…" : "Getting ready…"}
-        </p>
         <ConnectionHUD
           state={connecting ? "connecting" : "matched"}
           searchStartedAt={searchStartedAt}
         />
+
+        <GlassButton
+          variant="secondary"
+          size="lg"
+          className="mt-1 min-w-[160px]"
+          onClick={onCancel}
+        >
+          <X className="h-4 w-4" />
+          Cancel
+        </GlassButton>
       </div>
     </div>
   );
