@@ -26,6 +26,9 @@ import { PostChatScreen } from "./PostChatScreen";
 import { ReportModal } from "./ReportModal";
 import { MatchedTransition } from "./MatchedTransition";
 import { InfoSheet, type InfoTopic } from "./InfoSheet";
+import vidmateLogo from "@/assets/vidmate_logo.svg";
+import bgImage from "@/assets/bg_img.png.asset.json";
+
 
 type Phase = "landing" | "permission" | "setup" | "chat";
 
