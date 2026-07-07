@@ -167,8 +167,9 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     [],
   );
 
-  const startSearching = useCallback(async () => {
-    const currentFilters = filtersRef.current;
+  const startSearching = useCallback(async (override?: GuestFilters) => {
+    const currentFilters = override ?? filtersRef.current;
+    if (override) filtersRef.current = override;
     const rawStream = rawStreamRef.current;
     if (!rawStream || !currentFilters) {
       setCtx((c) => ({
@@ -189,6 +190,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       const identity = await registerGuest(currentFilters);
       identityRef.current = identity;
       attachPresence(identity);
+
 
       const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
       outgoingRef.current = outgoing;
