@@ -7,7 +7,14 @@ export type SignalMessage =
   | { type: "offer"; from: string; to: string; sdp: RTCSessionDescriptionInit }
   | { type: "answer"; from: string; to: string; sdp: RTCSessionDescriptionInit }
   | { type: "ice"; from: string; to: string; candidate: RTCIceCandidateInit }
-  | { type: "bye"; from: string; to: string };
+  | { type: "bye"; from: string; to: string }
+  // Mutual Reveal protocol. `id` scopes accept/decline/ack to a single request
+  // so a stale message from a previous request can't fire the current one.
+  | { type: "reveal:request"; from: string; to: string; id: string }
+  | { type: "reveal:ack"; from: string; to: string; id: string }
+  | { type: "reveal:accept"; from: string; to: string; id: string }
+  | { type: "reveal:decline"; from: string; to: string; id: string }
+  | { type: "reveal:cancel"; from: string; to: string; id: string };
 
 export interface SignalingAdapter {
   connect(selfId: string): Promise<void>;
