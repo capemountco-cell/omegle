@@ -342,6 +342,25 @@ export function SearchingState({
           </GlassButton>
         )}
       </div>
+      <JoinByPinSheet
+        open={joinOpen}
+        pending={!!outbound}
+        pendingUntil={outbound?.expiresAt ?? null}
+        onClose={() => setJoinOpen(false)}
+        onSubmit={async (p) => {
+          await requestJoin(p);
+        }}
+        onCancelPending={() => {
+          void cancelOutbound();
+          setJoinOpen(false);
+        }}
+      />
+      <IncomingPinRequestSheet
+        request={incoming}
+        onAccept={() => respond(incoming!.requestId, true)}
+        onDecline={() => respond(incoming!.requestId, false)}
+        onDismiss={dismissIncoming}
+      />
     </div>
   );
 }
