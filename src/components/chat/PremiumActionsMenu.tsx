@@ -57,8 +57,13 @@ export function PremiumActionsMenu({ onMutualReveal, revealActive }: Props) {
             <p className="text-xs text-white/55">
               Both people always choose — nothing happens without consent.
             </p>
-          </div>
         </div>
+
+        <div className="mb-3 flex justify-center">
+          <SpotlightTimer />
+        </div>
+
+
 
         <button
           type="button"
