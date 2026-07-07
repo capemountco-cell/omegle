@@ -194,24 +194,12 @@ export function VideoCallView({
         )}
       </div>
 
-      {/* Local preview */}
-      <div className="absolute right-4 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-10 h-40 w-28 overflow-hidden rounded-[22px] border border-white/15 bg-black shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] animate-scale-in">
-        {cameraOff ? (
-          <div className="flex h-full w-full items-center justify-center bg-white/[0.03]">
-            <UserRound className="h-8 w-8 text-white/50" strokeWidth={1.5} />
-          </div>
-        ) : (
-          <LocalPreview
-            stream={localStream}
-            className="h-full w-full scale-x-[-1]"
-          />
-        )}
-        {cameraMode === "privacy" && !cameraOff && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center bg-black/60 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-white/80 backdrop-blur-md">
-            <Shield className="mr-1 h-2.5 w-2.5" strokeWidth={2.5} /> Private
-          </div>
-        )}
-      </div>
+      {/* Draggable self-view (persists position, snaps to edge) */}
+      <DraggableSelfView
+        stream={localStream}
+        cameraOff={cameraOff}
+        privacy={cameraMode === "privacy"}
+      />
 
 
       {/* Icebreaker + Reactions layer, floats above bottom controls */}
