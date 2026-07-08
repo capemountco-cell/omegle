@@ -114,7 +114,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   const rawStreamRef = useRef(localStream);
   const cameraModeRef = useRef(cameraMode);
   const stateRef = useRef<ChatState>(ctx.state);
-  const startSearchingRef = useRef<(o?: GuestFilters) => Promise<void>>();
+  const startSearchingRef = useRef<((o?: GuestFilters) => Promise<void>) | null>(null);
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
