@@ -432,6 +432,10 @@ export type Database = {
         }
         Returns: Json
       }
+      release_stale_matches: {
+        Args: { p_session_id: string; p_session_token: string }
+        Returns: undefined
+      }
       report_user: {
         Args: {
           p_match_id: string

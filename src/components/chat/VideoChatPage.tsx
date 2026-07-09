@@ -340,23 +340,21 @@ function ChatPhase({
   }
 
   if (ctx.state === "error") {
+    // Safety net — the hook now auto-recovers, but if we ever land here just
+    // slide back into searching instead of trapping the user on an error page.
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <h2 className="text-2xl font-semibold text-white">
-          That connection couldn't be completed
-        </h2>
-        <p className="max-w-sm text-white/70">
-          {ctx.errorMessage ?? "Let's try finding someone else."}
-        </p>
-        <div className="flex gap-3">
-          <GlassButton variant="secondary" onClick={onAdjustFilters}>
-            Back
-          </GlassButton>
-          <GlassButton onClick={onRetry}>Try again</GlassButton>
-        </div>
-      </div>
+      <SearchingState
+        filters={filters}
+        localStream={ctx.localStream}
+        state="searching"
+        searchStartedAt={ctx.searchStartedAt}
+        onCancel={onCancel}
+        onRefresh={onRetry}
+        onAdjustFilters={onAdjustFilters}
+      />
     );
   }
+
 
   if (ctx.state === "ended") {
     return (
