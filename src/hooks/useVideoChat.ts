@@ -385,14 +385,16 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
         await beginConnection(match, outgoing.stream, identity);
       } catch (err) {
         if ((err as Error)?.message === "cancelled") return;
-        console.error("[chat] pin connect error", err);
-        recoverToSearch("That connection couldn't be completed.");
+        console.warn("[chat] pin connect error", err);
+        await releaseStaleServerState();
+        recoverToSearch("Couldn't connect. Finding someone else…");
       } finally {
         busyRef.current = false;
       }
     },
-    [teardown, beginConnection, recoverToSearch],
+    [teardown, beginConnection, recoverToSearch, releaseStaleServerState],
   );
+
 
   const next = useCallback(() => {
     if (busyRef.current) return;
