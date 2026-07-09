@@ -186,8 +186,23 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   // fresh search. No error page, no manual retry.
   const recoverToSearch = useCallback((message?: string) => {
     if (message) toast(message);
-    void startSearchingRef.current?.();
-  }, []);
+    teardownConnection();
+    void (async () => {
+      const id = identityRef.current;
+      if (id) {
+        try {
+          await supabase.rpc("release_stale_matches", {
+            p_session_id: id.sessionId,
+            p_session_token: id.sessionToken,
+          });
+        } catch {
+          /* best-effort */
+        }
+      }
+      void startSearchingRef.current?.();
+    })();
+  }, [teardownConnection]);
+
 
   const beginConnection = useCallback(
     async (
