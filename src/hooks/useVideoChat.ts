@@ -67,27 +67,8 @@ interface Args {
 const CONNECT_SLOW_MS = 8_000;
 const CONNECT_FAIL_MS = 20_000;
 
-/** Never surface a raw backend error string to the user. */
-function friendlyError(raw: unknown): string {
-  const msg = (raw instanceof Error ? raw.message : String(raw ?? "")).toLowerCase();
-  if (msg.includes("camera") || msg.includes("filters not ready")) {
-    return "Camera or filters aren't ready yet.";
-  }
-  if (
-    msg.includes("already_in_match") ||
-    msg.includes("no_longer_available") ||
-    msg.includes("connection failed")
-  ) {
-    return "That connection couldn't be completed.";
-  }
-  if (msg.includes("session_not_found") || msg.includes("unauthorized")) {
-    return "Your session expired. Restarting…";
-  }
-  if (msg.includes("realtime") || msg.includes("signaling") || msg.includes("timed_out")) {
-    return "The network hiccuped. Trying again…";
-  }
-  return "Something went wrong. Let's try again.";
-}
+
+
 
 export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   const [ctx, setCtx] = useState<ChatContext>({
