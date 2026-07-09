@@ -257,17 +257,27 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     [clearConnectTimers, recoverToSearch],
   );
 
+  const releaseStaleServerState = useCallback(async () => {
+    const id = identityRef.current;
+    if (!id) return;
+    try {
+      await supabase.rpc("release_stale_matches", {
+        p_session_id: id.sessionId,
+        p_session_token: id.sessionToken,
+      });
+    } catch (err) {
+      console.warn("[chat] release_stale_matches failed", err);
+    }
+  }, []);
+
   const startSearching = useCallback(
     async (override?: GuestFilters) => {
       const currentFilters = override ?? filtersRef.current;
       if (override) filtersRef.current = override;
       const rawStream = rawStreamRef.current;
       if (!rawStream || !currentFilters) {
-        setCtx((c) => ({
-          ...c,
-          state: "error",
-          errorMessage: "Camera or filters aren't ready yet.",
-        }));
+        toast("Camera or filters aren't ready yet.");
+        setCtx((c) => ({ ...c, state: "idle" }));
         return;
       }
       // Always tear down any in-flight search/connection so callers (a "Refresh
@@ -276,48 +286,70 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       teardown();
       busyRef.current = true;
 
+      const attempt = async (retryOnStale: boolean): Promise<void> => {
+        try {
+          const identity = await registerGuest(currentFilters);
+          identityRef.current = identity;
+          attachPresence(identity);
+
+          const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
+          outgoingRef.current = outgoing;
+
+          setCtx({
+            state: "searching",
+            errorMessage: null,
+            localStream: outgoing.stream,
+            remoteStream: null,
+            match: null,
+            searchStartedAt: Date.now(),
+            slowConnecting: false,
+            cameraMode: cameraModeRef.current,
+          });
+
+          incrementChatsStarted();
+          pushInterestCombo(currentFilters.interests);
+
+          const matcher = new SupabaseMatchmaker();
+          matcherRef.current = matcher;
+          const match = await matcher.findMatch(identity, currentFilters);
+          if (matcherRef.current !== matcher) return;
+
+          await beginConnection(match, outgoing.stream, identity);
+        } catch (err) {
+          if ((err as Error)?.message === "cancelled") return;
+          const raw = ((err as Error)?.message ?? "").toLowerCase();
+          console.warn("[chat] start error", err);
+          // Auto-heal a stale server-side match and retry once.
+          if (retryOnStale && raw.includes("already_in_match")) {
+            await releaseStaleServerState();
+            teardownConnection();
+            matcherRef.current = null;
+            await attempt(false);
+            return;
+          }
+          // Never dead-end. Toast + slide back to searching (or idle if we
+          // don't have what we need to search again).
+          toast("Couldn't connect. Finding someone else…");
+          setCtx((c) => ({
+            ...c,
+            state: "searching",
+            errorMessage: null,
+            match: null,
+            remoteStream: null,
+            slowConnecting: false,
+          }));
+        }
+      };
+
       try {
-        const identity = await registerGuest(currentFilters);
-        identityRef.current = identity;
-        attachPresence(identity);
-
-        const outgoing = buildOutgoingStream(rawStream, cameraModeRef.current);
-        outgoingRef.current = outgoing;
-
-        setCtx({
-          state: "searching",
-          errorMessage: null,
-          localStream: outgoing.stream,
-          remoteStream: null,
-          match: null,
-          searchStartedAt: Date.now(),
-          slowConnecting: false,
-          cameraMode: cameraModeRef.current,
-        });
-
-        incrementChatsStarted();
-        pushInterestCombo(currentFilters.interests);
-
-        const matcher = new SupabaseMatchmaker();
-        matcherRef.current = matcher;
-        const match = await matcher.findMatch(identity, currentFilters);
-        if (matcherRef.current !== matcher) return;
-
-        await beginConnection(match, outgoing.stream, identity);
-      } catch (err) {
-        if ((err as Error)?.message === "cancelled") return;
-        console.error("[chat] start error", err);
-        setCtx((c) => ({
-          ...c,
-          state: "error",
-          errorMessage: friendlyError(err),
-        }));
+        await attempt(true);
       } finally {
         busyRef.current = false;
       }
     },
-    [teardown, beginConnection],
+    [teardown, teardownConnection, beginConnection, releaseStaleServerState],
   );
+
 
   useEffect(() => {
     startSearchingRef.current = startSearching;
