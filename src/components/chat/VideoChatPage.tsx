@@ -339,14 +339,19 @@ function ChatPhase({
     );
   }
 
+  // NOTE: normal matchmaking/connection failures never reach this branch — they
+  // recover automatically into searching. This screen is reserved for genuinely
+  // unrecoverable problems (camera/mic unavailable, unsupported browser, or
+  // matchmaking unreachable after repeated retries).
   if (ctx.state === "error") {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
         <h2 className="text-2xl font-semibold text-white">
-          That connection couldn't be completed
+          We can't start your video right now
         </h2>
         <p className="max-w-sm text-white/70">
-          {ctx.errorMessage ?? "Let's try finding someone else."}
+          {ctx.errorMessage ??
+            "Check your camera and connection, then try again."}
         </p>
         <div className="flex gap-3">
           <GlassButton variant="secondary" onClick={onAdjustFilters}>

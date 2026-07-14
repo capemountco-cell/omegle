@@ -147,7 +147,7 @@ export function VideoCallView({
                   : state === "ended"
                     ? "Session ended"
                     : state === "error"
-                      ? ctx.errorMessage ?? "Connection error"
+                      ? "Reconnecting…"
                       : "Preparing…"}
             </p>
           </div>

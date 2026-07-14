@@ -67,26 +67,52 @@ interface Args {
 const CONNECT_SLOW_MS = 8_000;
 const CONNECT_FAIL_MS = 20_000;
 
-/** Never surface a raw backend error string to the user. */
-function friendlyError(raw: unknown): string {
+// A normal matchmaking failure is invisible: we auto-retry into searching. Only
+// after this many CONSECUTIVE failures do we conclude matchmaking is genuinely
+// unavailable and surface a full-screen error.
+const MAX_AUTO_RETRIES = 4;
+// Small breather between silent retries so we never hot-loop the backend.
+const AUTO_RETRY_MS = 1_500;
+// How long the recovery toasts stay up (~2s per spec).
+const RECOVERY_TOAST_MS = 2_200;
+
+/**
+ * Genuinely unrecoverable problems that DO warrant a full-screen error:
+ * camera/mic permission denied or unavailable, unsupported browser. Everything
+ * else (queue errors, realtime hiccups, peers vanishing) is expected and
+ * recovers silently.
+ */
+function isFatalError(raw: unknown): boolean {
   const msg = (raw instanceof Error ? raw.message : String(raw ?? "")).toLowerCase();
-  if (msg.includes("camera") || msg.includes("filters not ready")) {
-    return "Camera or filters aren't ready yet.";
+  return (
+    msg.includes("camera") ||
+    msg.includes("microphone") ||
+    msg.includes("permission") ||
+    msg.includes("notallowed") ||
+    msg.includes("notfound") ||
+    msg.includes("notreadable") ||
+    msg.includes("unsupported") ||
+    msg.includes("filters aren't ready") ||
+    msg.includes("filters not ready")
+  );
+}
+
+/** Friendly copy for the (rare) full-screen fatal error. Never a raw string. */
+function fatalMessage(raw: unknown, exhaustedRetries: boolean): string {
+  if (exhaustedRetries) {
+    return "We're having trouble reaching matchmaking. Check your connection and try again.";
   }
-  if (
-    msg.includes("already_in_match") ||
-    msg.includes("no_longer_available") ||
-    msg.includes("connection failed")
-  ) {
-    return "That connection couldn't be completed.";
+  const msg = (raw instanceof Error ? raw.message : String(raw ?? "")).toLowerCase();
+  if (msg.includes("camera") || msg.includes("notreadable") || msg.includes("notfound")) {
+    return "We can't access your camera. Check your browser permissions and try again.";
   }
-  if (msg.includes("session_not_found") || msg.includes("unauthorized")) {
-    return "Your session expired. Restarting…";
+  if (msg.includes("microphone")) {
+    return "We can't access your microphone. Check your browser permissions and try again.";
   }
-  if (msg.includes("realtime") || msg.includes("signaling") || msg.includes("timed_out")) {
-    return "The network hiccuped. Trying again…";
+  if (msg.includes("unsupported")) {
+    return "This browser doesn't support video chat. Try a different browser.";
   }
-  return "Something went wrong. Let's try again.";
+  return "We hit a problem starting your camera. Check permissions and try again.";
 }
 
 export function useVideoChat({ localStream, filters, cameraMode }: Args) {
@@ -109,6 +135,11 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   const busyRef = useRef(false);
   const outgoingRef = useRef<OutgoingStreamHandle | null>(null);
   const connectTimersRef = useRef<{ slow?: number; fail?: number }>({});
+  // Consecutive matchmaking failures. Reset the moment the backend proves
+  // reachable (registration succeeds); only a sustained streak escalates to a
+  // visible error.
+  const matchmakingFailuresRef = useRef(0);
+  const retryTimerRef = useRef<number | undefined>(undefined);
 
   const filtersRef = useRef(filters);
   const rawStreamRef = useRef(localStream);
@@ -176,17 +207,51 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
   }, [disposeOutgoing, clearConnectTimers]);
 
   const teardown = useCallback(() => {
+    window.clearTimeout(retryTimerRef.current);
     void matcherRef.current?.cancel();
     matcherRef.current = null;
     releaseMatch();
     teardownConnection();
   }, [teardownConnection, releaseMatch]);
 
-  // Auto-recover: silently tear down the failed attempt and slide back into a
-  // fresh search. No error page, no manual retry.
+  // Auto-recover from a CONNECTION failure (peer vanished, handshake failed,
+  // timed out). These are expected — slide straight back into searching with a
+  // brief toast. Never an error page, never a manual retry.
   const recoverToSearch = useCallback((message?: string) => {
-    if (message) toast(message);
+    if (message) toast(message, { duration: RECOVERY_TOAST_MS });
     void startSearchingRef.current?.();
+  }, []);
+
+  // Handle a MATCHMAKING failure (couldn't register / join / subscribe). Retry
+  // silently a few times; only a genuine unrecoverable problem (camera/mic, or
+  // matchmaking unreachable after several tries) escalates to a full screen.
+  const handleMatchmakingFailure = useCallback((err: unknown) => {
+    const fatal = isFatalError(err);
+    const exhausted = matchmakingFailuresRef.current >= MAX_AUTO_RETRIES;
+    if (fatal || exhausted) {
+      setCtx((c) => ({
+        ...c,
+        state: "error",
+        slowConnecting: false,
+        errorMessage: fatalMessage(err, exhausted && !fatal),
+      }));
+      return;
+    }
+    // Stay on the (reassuring) searching UI and retry shortly — invisible.
+    setCtx((c) => ({
+      ...c,
+      state: "searching",
+      errorMessage: null,
+      remoteStream: null,
+      match: null,
+      slowConnecting: false,
+      localStream: c.localStream ?? rawStreamRef.current,
+      searchStartedAt: c.searchStartedAt ?? Date.now(),
+    }));
+    window.clearTimeout(retryTimerRef.current);
+    retryTimerRef.current = window.setTimeout(() => {
+      void startSearchingRef.current?.();
+    }, AUTO_RETRY_MS);
   }, []);
 
   const beginConnection = useCallback(
@@ -219,6 +284,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
             if (rtcRef.current !== rtc) return;
             if (s === "connected") {
               clearConnectTimers();
+              matchmakingFailuresRef.current = 0;
               setCtx((c) => ({ ...c, state: "connected", slowConnecting: false }));
               void supabase.rpc("mark_connected", {
                 p_session_id: identity.sessionId,
@@ -226,12 +292,18 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
                 p_match_id: match.matchId,
               });
             } else if (s === "failed") {
-              // Don't strand the user on an error page — recover automatically.
+              // Handshake failed — recover automatically, no error page.
               recoverToSearch("Couldn't connect this time. Finding someone else…");
             } else if (s === "disconnected" || s === "closed") {
-              setCtx((c) =>
-                c.state === "connected" ? { ...c, state: "ended" } : c,
-              );
+              // If we were already connected this is a normal hang-up → post-chat.
+              // If we never connected, the peer vanished mid-handshake (they
+              // refreshed / closed / declined) → recover immediately, don't wait
+              // out the watchdog and never show an error.
+              if (stateRef.current === "connected") {
+                setCtx((c) => ({ ...c, state: "ended", slowConnecting: false }));
+              } else {
+                recoverToSearch("They became unavailable. Looking for someone else…");
+              }
             }
           },
         },
@@ -263,21 +335,24 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       if (override) filtersRef.current = override;
       const rawStream = rawStreamRef.current;
       if (!rawStream || !currentFilters) {
-        setCtx((c) => ({
-          ...c,
-          state: "error",
-          errorMessage: "Camera or filters aren't ready yet.",
-        }));
+        // Camera/filters genuinely unavailable — this IS a fatal case.
+        handleMatchmakingFailure(new Error("camera or filters aren't ready"));
         return;
       }
+      // A user-initiated start (fresh filters) clears any prior failure streak.
+      if (override) matchmakingFailuresRef.current = 0;
       // Always tear down any in-flight search/connection so callers (a "Refresh
       // search" tap, an auto-recover, a cancel) restart cleanly. teardown()
       // releases the server match too, so no ghost sessions survive.
+      window.clearTimeout(retryTimerRef.current);
       teardown();
       busyRef.current = true;
 
       try {
         const identity = await registerGuest(currentFilters);
+        // Registration succeeded → matchmaking backend is reachable. Any earlier
+        // streak was transient; reset so it never escalates to an error screen.
+        matchmakingFailuresRef.current = 0;
         identityRef.current = identity;
         attachPresence(identity);
 
@@ -307,16 +382,15 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
       } catch (err) {
         if ((err as Error)?.message === "cancelled") return;
         console.error("[chat] start error", err);
-        setCtx((c) => ({
-          ...c,
-          state: "error",
-          errorMessage: friendlyError(err),
-        }));
+        // Count this failure and either retry silently or, if we've exhausted
+        // retries / it's fatal, surface the full-screen error.
+        matchmakingFailuresRef.current += 1;
+        handleMatchmakingFailure(err);
       } finally {
         busyRef.current = false;
       }
     },
-    [teardown, beginConnection],
+    [teardown, beginConnection, handleMatchmakingFailure],
   );
 
   useEffect(() => {

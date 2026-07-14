@@ -108,6 +108,12 @@ export class WebRTCSession {
       } else if (msg.type === "ice") {
         await this.pc.addIceCandidate(msg.candidate);
       } else if (msg.type === "bye") {
+        // The peer left explicitly. RTCPeerConnection.close() fires no events,
+        // so surface the transition ourselves — otherwise the UI would wait out
+        // the connect watchdog before recovering. The state machine decides
+        // whether this is a normal hang-up (connected) or a mid-handshake
+        // vanish (recover into searching).
+        if (!this.closed) this.opts.events.onConnectionState("closed");
         this.close();
       }
     } catch (err) {
