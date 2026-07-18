@@ -248,6 +248,10 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
               );
             }
           },
+          onQualitySample: (s) => {
+            if (rtcRef.current !== rtc) return;
+            setCtx((c) => ({ ...c, quality: s }));
+          },
         },
       });
       rtcRef.current = rtc;
