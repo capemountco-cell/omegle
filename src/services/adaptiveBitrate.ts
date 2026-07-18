@@ -1,0 +1,242 @@
+// Adaptive bitrate/resolution controller. Polls RTCPeerConnection.getStats()
+// on an interval and adjusts the video (and to a lesser degree audio) sender
+// encoder parameters based on observed network conditions.
+//
+// Signals we watch:
+//   - outbound-rtp video: bytesSent (→ actual send bitrate), retransmittedBytesSent
+//   - remote-inbound-rtp video: fractionLost, jitter, roundTripTime
+//   - candidate-pair (nominated): availableOutgoingBitrate, currentRoundTripTime
+//
+// Strategy (simple AIMD with tiered resolution caps):
+//   - Good  (loss < 2%, rtt < 200ms): additive increase toward tier ceiling.
+//   - Warn  (loss 2-8% or rtt 200-400ms): hold.
+//   - Bad   (loss > 8% or rtt > 400ms): multiplicative decrease (×0.6),
+//     drop resolution/framerate tier if we hit the floor.
+//
+// We never touch tracks or renegotiate — everything happens through
+// RTCRtpSender.setParameters + scaleResolutionDownBy so it's cheap and
+// works mid-call regardless of the current camera mode.
+
+interface Tier {
+  maxBitrate: number;
+  maxFramerate: number;
+  scaleResolutionDownBy: number;
+  label: string;
+}
+
+// Ordered high → low. Index moves down on sustained congestion.
+const VIDEO_TIERS: Tier[] = [
+  { maxBitrate: 2_500_000, maxFramerate: 30, scaleResolutionDownBy: 1, label: "720p30" },
+  { maxBitrate: 1_500_000, maxFramerate: 30, scaleResolutionDownBy: 1, label: "720p30·1.5M" },
+  { maxBitrate: 900_000, maxFramerate: 24, scaleResolutionDownBy: 1.5, label: "480p24" },
+  { maxBitrate: 500_000, maxFramerate: 20, scaleResolutionDownBy: 2, label: "360p20" },
+  { maxBitrate: 250_000, maxFramerate: 15, scaleResolutionDownBy: 3, label: "240p15" },
+  { maxBitrate: 120_000, maxFramerate: 12, scaleResolutionDownBy: 4, label: "180p12" },
+];
+
+const AUDIO_HI = 128_000;
+const AUDIO_LO = 24_000;
+
+const POLL_MS = 2000;
+// How many consecutive "bad" (or "good") samples before we change tier.
+const BAD_HITS_TO_DEGRADE = 2;
+const GOOD_HITS_TO_UPGRADE = 4;
+
+interface Sample {
+  bitrateBps: number;
+  fractionLost: number; // 0..1
+  rttMs: number;
+  availableOutgoingBps: number | null;
+}
+
+export interface AdaptiveEvent {
+  tier: string;
+  bitrate: number;
+  loss: number;
+  rttMs: number;
+}
+
+export interface AdaptiveOptions {
+  onChange?: (e: AdaptiveEvent) => void;
+}
+
+export class AdaptiveBitrateController {
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private tierIdx = 0;
+  private badHits = 0;
+  private goodHits = 0;
+  private lastBytesSent = 0;
+  private lastSampleAt = 0;
+  private stopped = false;
+
+  constructor(
+    private pc: RTCPeerConnection,
+    private opts: AdaptiveOptions = {},
+  ) {}
+
+  start() {
+    if (this.timer) return;
+    this.lastSampleAt = performance.now();
+    this.timer = setInterval(() => void this.tick(), POLL_MS);
+  }
+
+  stop() {
+    this.stopped = true;
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  private videoSender(): RTCRtpSender | null {
+    return this.pc.getSenders().find((s) => s.track?.kind === "video") ?? null;
+  }
+
+  private audioSender(): RTCRtpSender | null {
+    return this.pc.getSenders().find((s) => s.track?.kind === "audio") ?? null;
+  }
+
+  private async collect(): Promise<Sample | null> {
+    let stats: RTCStatsReport;
+    try {
+      stats = await this.pc.getStats(this.videoSender()?.track ?? null);
+    } catch {
+      return null;
+    }
+
+    let bytesSent = 0;
+    let fractionLost = 0;
+    let rttMs = 0;
+    let availableOutgoingBps: number | null = null;
+    let sawRemoteInbound = false;
+
+    stats.forEach((r: unknown) => {
+      const s = r as Record<string, unknown> & { type?: string; kind?: string };
+      if (s.type === "outbound-rtp" && s.kind === "video") {
+        bytesSent += Number(s.bytesSent ?? 0);
+      } else if (s.type === "remote-inbound-rtp" && s.kind === "video") {
+        const fl = Number(s.fractionLost ?? 0);
+        const rtt = Number(s.roundTripTime ?? 0);
+        fractionLost = Math.max(fractionLost, fl);
+        rttMs = Math.max(rttMs, rtt * 1000);
+        sawRemoteInbound = true;
+      } else if (
+        s.type === "candidate-pair" &&
+        (s.nominated === true || s.state === "succeeded")
+      ) {
+        if (typeof s.availableOutgoingBitrate === "number") {
+          availableOutgoingBps = s.availableOutgoingBitrate as number;
+        }
+        if (!sawRemoteInbound && typeof s.currentRoundTripTime === "number") {
+          rttMs = Math.max(rttMs, (s.currentRoundTripTime as number) * 1000);
+        }
+      }
+    });
+
+    const now = performance.now();
+    const dt = (now - this.lastSampleAt) / 1000;
+    const bitrateBps =
+      dt > 0 && this.lastBytesSent > 0
+        ? ((bytesSent - this.lastBytesSent) * 8) / dt
+        : 0;
+    this.lastBytesSent = bytesSent;
+    this.lastSampleAt = now;
+
+    return { bitrateBps, fractionLost, rttMs, availableOutgoingBps };
+  }
+
+  private async tick() {
+    if (this.stopped) return;
+    const sample = await this.collect();
+    if (!sample) return;
+
+    const { fractionLost, rttMs, availableOutgoingBps } = sample;
+
+    // Classify network health.
+    const bad =
+      fractionLost > 0.08 ||
+      rttMs > 400 ||
+      (availableOutgoingBps !== null &&
+        availableOutgoingBps > 0 &&
+        availableOutgoingBps < VIDEO_TIERS[this.tierIdx].maxBitrate * 0.5);
+    const warn =
+      !bad &&
+      (fractionLost > 0.02 ||
+        rttMs > 200 ||
+        (availableOutgoingBps !== null &&
+          availableOutgoingBps > 0 &&
+          availableOutgoingBps < VIDEO_TIERS[this.tierIdx].maxBitrate * 0.8));
+
+    if (bad) {
+      this.badHits += 1;
+      this.goodHits = 0;
+    } else if (!warn) {
+      this.goodHits += 1;
+      this.badHits = 0;
+    } else {
+      this.badHits = Math.max(0, this.badHits - 1);
+      this.goodHits = 0;
+    }
+
+    let nextIdx = this.tierIdx;
+    if (this.badHits >= BAD_HITS_TO_DEGRADE && nextIdx < VIDEO_TIERS.length - 1) {
+      nextIdx += 1;
+      this.badHits = 0;
+    } else if (this.goodHits >= GOOD_HITS_TO_UPGRADE && nextIdx > 0) {
+      nextIdx -= 1;
+      this.goodHits = 0;
+    }
+
+    if (nextIdx !== this.tierIdx) {
+      this.tierIdx = nextIdx;
+      await this.applyVideoTier(VIDEO_TIERS[this.tierIdx]);
+      await this.applyAudioForTier(this.tierIdx);
+      this.opts.onChange?.({
+        tier: VIDEO_TIERS[this.tierIdx].label,
+        bitrate: VIDEO_TIERS[this.tierIdx].maxBitrate,
+        loss: fractionLost,
+        rttMs,
+      });
+    }
+  }
+
+  private async applyVideoTier(tier: Tier) {
+    const sender = this.videoSender();
+    if (!sender) return;
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) {
+        params.encodings = [{}];
+      }
+      params.encodings.forEach((enc) => {
+        enc.maxBitrate = tier.maxBitrate;
+        enc.maxFramerate = tier.maxFramerate;
+        enc.scaleResolutionDownBy = tier.scaleResolutionDownBy;
+      });
+      params.degradationPreference = "balanced";
+      await sender.setParameters(params);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private async applyAudioForTier(idx: number) {
+    const sender = this.audioSender();
+    if (!sender) return;
+    // Only drop audio when we're already deep in degradation tiers, so voice
+    // stays intelligible even on rough networks.
+    const target = idx >= 4 ? AUDIO_LO : idx >= 3 ? 40_000 : AUDIO_HI;
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) {
+        params.encodings = [{}];
+      }
+      params.encodings.forEach((enc) => {
+        enc.maxBitrate = target;
+      });
+      await sender.setParameters(params);
+    } catch {
+      /* ignore */
+    }
+  }
+}

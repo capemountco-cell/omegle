@@ -1,5 +1,6 @@
 // Thin RTCPeerConnection wrapper. UI never touches RTCPeerConnection directly.
 import type { SignalingAdapter, SignalMessage } from "./supabaseSignalingService";
+import { AdaptiveBitrateController } from "./adaptiveBitrate";
 
 const DEFAULT_ICE: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -9,6 +10,12 @@ const DEFAULT_ICE: RTCIceServer[] = [
 export interface WebRTCEvents {
   onRemoteStream: (stream: MediaStream) => void;
   onConnectionState: (state: RTCPeerConnectionState) => void;
+  onQualityChange?: (info: {
+    tier: string;
+    bitrate: number;
+    loss: number;
+    rttMs: number;
+  }) => void;
 }
 
 export interface WebRTCOptions {
@@ -25,6 +32,7 @@ export class WebRTCSession {
   private pc: RTCPeerConnection;
   private off: () => void;
   private closed = false;
+  private abr: AdaptiveBitrateController | null = null;
 
   constructor(private opts: WebRTCOptions) {
     this.pc = new RTCPeerConnection({
@@ -58,7 +66,12 @@ export class WebRTCSession {
     };
 
     this.pc.onconnectionstatechange = () => {
-      opts.events.onConnectionState(this.pc.connectionState);
+      const state = this.pc.connectionState;
+      opts.events.onConnectionState(state);
+      if (state === "connected") this.startAdaptive();
+      else if (state === "failed" || state === "closed" || state === "disconnected") {
+        this.abr?.stop();
+      }
     };
 
     this.off = opts.signaling.onMessage((msg) => void this.handleSignal(msg));
@@ -166,6 +179,21 @@ export class WebRTCSession {
     return this.preferHighQualityAudio(desc);
   }
 
+  /** Kick off adaptive-bitrate polling. Idempotent. */
+  private startAdaptive() {
+    if (this.abr || this.closed) return;
+    this.abr = new AdaptiveBitrateController(this.pc, {
+      onChange: (info) => {
+        console.info(
+          `[webrtc/abr] → ${info.tier} (${Math.round(info.bitrate / 1000)}kbps, loss=${(info.loss * 100).toFixed(1)}%, rtt=${Math.round(info.rttMs)}ms)`,
+        );
+        this.opts.events.onQualityChange?.(info);
+      },
+    });
+    this.abr.start();
+  }
+
+
   private async handleSignal(msg: SignalMessage) {
     if (this.closed || msg.from !== this.opts.peerId) return;
     try {
@@ -194,6 +222,8 @@ export class WebRTCSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    this.abr?.stop();
+    this.abr = null;
     try {
       this.opts.signaling.send({
         type: "bye",
