@@ -226,8 +226,13 @@ export function VideoCallView({
         {state === "connected" && (
           <>
             <Icebreaker shared={shared} resetKey={match?.peerId ?? "none"} />
-            <Reactions />
+            <Reactions
+              signaling={signaling}
+              selfId={selfId}
+              peerId={match?.peerId ?? null}
+            />
           </>
+
         )}
       </div>
 
