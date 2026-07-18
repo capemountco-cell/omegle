@@ -62,10 +62,14 @@ interface Props {
   onDirectConnect: (match: MatchResult) => void;
 }
 
-// States where the user is free to take a new PIN call. In every other state
-// either the matchmaking listener already handles the connect (searching) or
-// the user is busy in a live call (matched/connecting/connected).
-const AVAILABLE: ChatState[] = ["idle", "ended", "error"];
+// Busy states — the user is already in a live call and we must NOT hijack it
+// with a PIN-initiated connect. Any other state (idle/ended/error/searching)
+// is fair game: connectToMatch tears down the matcher first, so racing the
+// matchmaking `matched` broadcast is safe and — critically — this is the
+// reliable path when only the pin channel delivers (broadcasts are not
+// backlogged, so the matcher can miss its own event).
+const BUSY: ChatState[] = ["matched", "connecting", "connected"];
+const canConnectNow = (s: ChatState) => !BUSY.includes(s);
 
 export function PinProvider({
   children,
