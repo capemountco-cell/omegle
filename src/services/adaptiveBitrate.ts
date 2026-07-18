@@ -182,11 +182,17 @@ export class AdaptiveBitrateController {
       this.goodHits = 0;
     }
 
+    const now = performance.now();
     let nextIdx = this.tierIdx;
     if (this.badHits >= BAD_HITS_TO_DEGRADE && nextIdx < VIDEO_TIERS.length - 1) {
       nextIdx += 1;
       this.badHits = 0;
-    } else if (this.goodHits >= GOOD_HITS_TO_UPGRADE && nextIdx > 0) {
+      this.lastDegradeAt = now;
+    } else if (
+      this.goodHits >= GOOD_HITS_TO_UPGRADE &&
+      nextIdx > 0 &&
+      now - this.lastDegradeAt >= COOLDOWN_AFTER_DEGRADE_MS
+    ) {
       nextIdx -= 1;
       this.goodHits = 0;
     }
