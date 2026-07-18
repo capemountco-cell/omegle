@@ -35,6 +35,16 @@ export class WebRTCSession {
   private off: () => void;
   private closed = false;
   private abr: AdaptiveBitrateController | null = null;
+  // Ready-handshake + offer-retry state. Realtime broadcasts have no backlog,
+  // so we ping "ready" until the peer answers with its own ready, and the
+  // caller re-sends the offer periodically until an answer arrives.
+  private peerReady = false;
+  private answered = false;
+  private readyPingTimer: number | null = null;
+  private offerRetryTimer: number | null = null;
+  private lastOffer: RTCSessionDescriptionInit | null = null;
+  private pendingIce: RTCIceCandidateInit[] = [];
+  private hasRemoteDesc = false;
 
   constructor(private opts: WebRTCOptions) {
     this.pc = new RTCPeerConnection({
@@ -80,15 +90,76 @@ export class WebRTCSession {
   }
 
   async start() {
+    // Both sides ping "ready" until they hear one back. Realtime broadcasts
+    // are fire-and-forget with no backlog, so a bare offer sent right after
+    // subscribe can arrive before the peer's subscription is active and be
+    // lost forever — leaving one side seeing only their own camera.
+    this.startReadyPings();
     if (!this.opts.isCaller) return;
-    const offer = await this.pc.createOffer();
-    await this.pc.setLocalDescription(this.preferHighQualityAudio(offer));
+    // Caller waits until peer confirms readiness before sending the offer.
+    // If ready already arrived (fast peer), send immediately.
+    if (this.peerReady) await this.sendOffer();
+  }
+
+  private startReadyPings() {
+    const ping = () => {
+      if (this.closed || this.peerReady) return;
+      this.opts.signaling.send({
+        type: "ready",
+        from: this.opts.selfId,
+        to: this.opts.peerId,
+      });
+    };
+    ping();
+    this.readyPingTimer = window.setInterval(ping, 400);
+  }
+
+  private stopReadyPings() {
+    if (this.readyPingTimer !== null) {
+      window.clearInterval(this.readyPingTimer);
+      this.readyPingTimer = null;
+    }
+  }
+
+  private async sendOffer() {
+    if (this.closed || this.answered) return;
+    if (!this.lastOffer) {
+      const offer = await this.pc.createOffer();
+      const tuned = this.preferHighQualityAudio(offer);
+      await this.pc.setLocalDescription(tuned);
+      this.lastOffer = this.pc.localDescription ?? tuned;
+    }
     this.opts.signaling.send({
       type: "offer",
       from: this.opts.selfId,
       to: this.opts.peerId,
-      sdp: this.pc.localDescription ?? offer,
+      sdp: this.lastOffer,
     });
+    // Resend until an answer lands — covers the rare case where the peer
+    // subscribed after our ping but still missed the first offer.
+    if (this.offerRetryTimer === null) {
+      this.offerRetryTimer = window.setInterval(() => {
+        if (this.closed || this.answered) {
+          this.stopOfferRetry();
+          return;
+        }
+        if (this.lastOffer) {
+          this.opts.signaling.send({
+            type: "offer",
+            from: this.opts.selfId,
+            to: this.opts.peerId,
+            sdp: this.lastOffer,
+          });
+        }
+      }, 1200);
+    }
+  }
+
+  private stopOfferRetry() {
+    if (this.offerRetryTimer !== null) {
+      window.clearInterval(this.offerRetryTimer);
+      this.offerRetryTimer = null;
+    }
   }
 
   /** Bump target bitrate + frame rate on the video sender for a sharper feed. */
@@ -202,8 +273,28 @@ export class WebRTCSession {
   private async handleSignal(msg: SignalMessage) {
     if (this.closed || msg.from !== this.opts.peerId) return;
     try {
-      if (msg.type === "offer") {
+      if (msg.type === "ready") {
+        // Peer is subscribed. Ack our own readiness (so their pings can
+        // stop), then — if we're the caller — send the offer.
+        if (!this.peerReady) {
+          this.peerReady = true;
+          // One-shot ack ensures the peer stops pinging even if their
+          // subscription came up after our initial ping burst.
+          this.opts.signaling.send({
+            type: "ready",
+            from: this.opts.selfId,
+            to: this.opts.peerId,
+          });
+          this.stopReadyPings();
+          if (this.opts.isCaller) await this.sendOffer();
+        }
+      } else if (msg.type === "offer") {
         await this.pc.setRemoteDescription(msg.sdp);
+        this.hasRemoteDesc = true;
+        // Flush any ICE that arrived before the offer.
+        for (const cand of this.pendingIce.splice(0)) {
+          try { await this.pc.addIceCandidate(cand); } catch { /* ignore */ }
+        }
         const answer = await this.pc.createAnswer();
         await this.pc.setLocalDescription(this.preferHighQualityAnswer(answer));
         this.opts.signaling.send({
@@ -213,9 +304,21 @@ export class WebRTCSession {
           sdp: this.pc.localDescription ?? answer,
         });
       } else if (msg.type === "answer") {
+        if (this.answered) return; // duplicate from offer-retry — ignore
+        this.answered = true;
+        this.stopOfferRetry();
         await this.pc.setRemoteDescription(msg.sdp);
+        this.hasRemoteDesc = true;
+        for (const cand of this.pendingIce.splice(0)) {
+          try { await this.pc.addIceCandidate(cand); } catch { /* ignore */ }
+        }
       } else if (msg.type === "ice") {
-        await this.pc.addIceCandidate(msg.candidate);
+        // Queue candidates that arrive before the remote description is set.
+        if (!this.hasRemoteDesc) {
+          this.pendingIce.push(msg.candidate);
+        } else {
+          await this.pc.addIceCandidate(msg.candidate);
+        }
       } else if (msg.type === "bye") {
         this.close();
       }
@@ -227,6 +330,8 @@ export class WebRTCSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    this.stopReadyPings();
+    this.stopOfferRetry();
     this.abr?.stop();
     this.abr = null;
     try {
