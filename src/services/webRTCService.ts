@@ -1,6 +1,6 @@
 // Thin RTCPeerConnection wrapper. UI never touches RTCPeerConnection directly.
 import type { SignalingAdapter, SignalMessage } from "./supabaseSignalingService";
-import { AdaptiveBitrateController } from "./adaptiveBitrate";
+import { AdaptiveBitrateController, type AdaptiveSample } from "./adaptiveBitrate";
 
 const DEFAULT_ICE: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
