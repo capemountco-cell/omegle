@@ -141,10 +141,12 @@ export function PinProvider({
         if (status === "accepted") {
           setJoinOpen(false);
           setPinSheetOpen(false);
-          // If we're actively searching the matchmaking listener picks up the
-          // `matched` broadcast. Only connect directly here when we're idle and
-          // free — never hijack a connection already in progress.
-          if (AVAILABLE.includes(chatStateRef.current) && match) {
+          // Always drive the connect from the pin channel unless we're already
+          // in a live call. Realtime broadcasts have no backlog, so the
+          // matchmaking `matched` event can be missed — this path is the
+          // reliable one for PIN-initiated matches. connectToMatch tears down
+          // any in-flight matcher first, so racing is safe.
+          if (canConnectNow(chatStateRef.current) && match) {
             connectRef.current(match);
           }
         } else if (status === "declined") {
