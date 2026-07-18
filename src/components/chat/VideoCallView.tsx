@@ -21,6 +21,7 @@ import { Sheet } from "./Sheet";
 import { DraggableSelfView } from "./DraggableSelfView";
 import { SpotlightTimer } from "./SpotlightTimer";
 import { PinButton } from "./PinButton";
+import { CallQualityIndicator } from "./CallQualityIndicator";
 
 interface Props {
   ctx: ChatContext;
