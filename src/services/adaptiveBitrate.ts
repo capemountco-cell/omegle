@@ -37,10 +37,13 @@ const VIDEO_TIERS: Tier[] = [
 const AUDIO_HI = 128_000;
 const AUDIO_LO = 24_000;
 
-const POLL_MS = 2000;
-// How many consecutive "bad" (or "good") samples before we change tier.
-const BAD_HITS_TO_DEGRADE = 2;
-const GOOD_HITS_TO_UPGRADE = 4;
+const POLL_MS = 1500;
+// Degrade fast (one bad sample is enough on severe congestion), recover slow
+// to avoid oscillation. A "hold" window after a downgrade prevents immediate
+// re-upgrade thrash.
+const BAD_HITS_TO_DEGRADE = 1;
+const GOOD_HITS_TO_UPGRADE = 5;
+const COOLDOWN_AFTER_DEGRADE_MS = 8000;
 
 interface Sample {
   bitrateBps: number;
@@ -68,6 +71,7 @@ export class AdaptiveBitrateController {
   private lastBytesSent = 0;
   private lastSampleAt = 0;
   private stopped = false;
+  private lastDegradeAt = 0;
 
   constructor(
     private pc: RTCPeerConnection,
@@ -178,11 +182,17 @@ export class AdaptiveBitrateController {
       this.goodHits = 0;
     }
 
+    const now = performance.now();
     let nextIdx = this.tierIdx;
     if (this.badHits >= BAD_HITS_TO_DEGRADE && nextIdx < VIDEO_TIERS.length - 1) {
       nextIdx += 1;
       this.badHits = 0;
-    } else if (this.goodHits >= GOOD_HITS_TO_UPGRADE && nextIdx > 0) {
+      this.lastDegradeAt = now;
+    } else if (
+      this.goodHits >= GOOD_HITS_TO_UPGRADE &&
+      nextIdx > 0 &&
+      now - this.lastDegradeAt >= COOLDOWN_AFTER_DEGRADE_MS
+    ) {
       nextIdx -= 1;
       this.goodHits = 0;
     }
