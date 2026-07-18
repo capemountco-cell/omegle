@@ -32,7 +32,7 @@ import { MatchedTransition } from "./MatchedTransition";
 import { InfoSheet, type InfoTopic } from "./InfoSheet";
 import { WalletBadge } from "./WalletBadge";
 import { WalletSheets } from "./WalletSheets";
-import vidmateLogo from "@/assets/vidmate_logo.svg";
+import omegleLogoAsset from "@/assets/omegle_logo.svg.asset.json";
 import bgImage1 from "@/assets/bg_img.png.asset.json";
 import bgImage2 from "@/assets/bg_img2.png.asset.json";
 
@@ -391,8 +391,8 @@ function Landing({ onStart }: { onStart: () => void }) {
       <div className="relative flex flex-1 flex-col justify-between px-6 pt-[max(3rem,env(safe-area-inset-top))] animate-float-up">
         <header className="flex items-center justify-between pt-6">
           <img
-            src={vidmateLogo}
-            alt="Vidmate"
+            src={omegleLogoAsset.url}
+            alt="Omegle"
             className="h-8 w-auto select-none"
             draggable={false}
           />
