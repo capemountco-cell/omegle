@@ -228,6 +228,17 @@ export class AdaptiveBitrateController {
         rttMs,
       });
     }
+
+    // Per-tick sample for the in-call HUD.
+    this.opts.onSample?.({
+      tier: VIDEO_TIERS[this.tierIdx].label,
+      tierBitrate: VIDEO_TIERS[this.tierIdx].maxBitrate,
+      bitrateBps: sample.bitrateBps,
+      loss: fractionLost,
+      rttMs,
+      availableOutgoingBps,
+      health: bad ? "poor" : warn ? "fair" : "good",
+    });
   }
 
   private async applyVideoTier(tier: Tier) {
