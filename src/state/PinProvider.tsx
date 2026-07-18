@@ -210,9 +210,9 @@ export function PinProvider({
         toast("They're no longer available.");
         return;
       }
-      // If we're searching, let the matchmaking listener connect us. Otherwise
-      // connect directly using the requester's details from the request.
-      if (AVAILABLE.includes(chatStateRef.current) && res.matchId) {
+      // Drive the connect directly from the accept — same reasoning as
+      // onResponse above. Skip only if we're already in a live call.
+      if (canConnectNow(chatStateRef.current) && res.matchId) {
         connectRef.current({
           matchId: res.matchId,
           peerId: req.requesterSessionId,
