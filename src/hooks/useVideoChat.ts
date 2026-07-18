@@ -155,6 +155,13 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     signalingRef.current?.disconnect();
     signalingRef.current = null;
     disposeOutgoing();
+    // Post-condition: connection refs must be clear so the next attempt
+    // starts from a known-empty slate. A stale ref here is the classic
+    // cause of "already_in_match" and stuck-connecting bugs.
+    assertInvariant(
+      rtcRef.current === null && signalingRef.current === null,
+      "teardownConnection left stale refs",
+    );
   }, [disposeOutgoing, clearConnectTimers]);
 
   const teardown = useCallback(() => {
@@ -162,6 +169,12 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     matcherRef.current = null;
     releaseMatch();
     teardownConnection();
+    // Single source of truth: after teardown, no server-side match and no
+    // matcher should be tracked locally.
+    assertInvariant(
+      matcherRef.current === null && currentMatchRef.current === null,
+      "teardown left stale matcher/match refs",
+    );
   }, [teardownConnection, releaseMatch]);
 
   // Auto-recover: silently tear down the failed attempt and slide back into a
