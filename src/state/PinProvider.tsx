@@ -62,10 +62,14 @@ interface Props {
   onDirectConnect: (match: MatchResult) => void;
 }
 
-// States where the user is free to take a new PIN call. In every other state
-// either the matchmaking listener already handles the connect (searching) or
-// the user is busy in a live call (matched/connecting/connected).
-const AVAILABLE: ChatState[] = ["idle", "ended", "error"];
+// Busy states — the user is already in a live call and we must NOT hijack it
+// with a PIN-initiated connect. Any other state (idle/ended/error/searching)
+// is fair game: connectToMatch tears down the matcher first, so racing the
+// matchmaking `matched` broadcast is safe and — critically — this is the
+// reliable path when only the pin channel delivers (broadcasts are not
+// backlogged, so the matcher can miss its own event).
+const BUSY: ChatState[] = ["matched", "connecting", "connected"];
+const canConnectNow = (s: ChatState) => !BUSY.includes(s);
 
 export function PinProvider({
   children,
@@ -137,10 +141,12 @@ export function PinProvider({
         if (status === "accepted") {
           setJoinOpen(false);
           setPinSheetOpen(false);
-          // If we're actively searching the matchmaking listener picks up the
-          // `matched` broadcast. Only connect directly here when we're idle and
-          // free — never hijack a connection already in progress.
-          if (AVAILABLE.includes(chatStateRef.current) && match) {
+          // Always drive the connect from the pin channel unless we're already
+          // in a live call. Realtime broadcasts have no backlog, so the
+          // matchmaking `matched` event can be missed — this path is the
+          // reliable one for PIN-initiated matches. connectToMatch tears down
+          // any in-flight matcher first, so racing is safe.
+          if (canConnectNow(chatStateRef.current) && match) {
             connectRef.current(match);
           }
         } else if (status === "declined") {
@@ -204,9 +210,9 @@ export function PinProvider({
         toast("They're no longer available.");
         return;
       }
-      // If we're searching, let the matchmaking listener connect us. Otherwise
-      // connect directly using the requester's details from the request.
-      if (AVAILABLE.includes(chatStateRef.current) && res.matchId) {
+      // Drive the connect directly from the accept — same reasoning as
+      // onResponse above. Skip only if we're already in a live call.
+      if (canConnectNow(chatStateRef.current) && res.matchId) {
         connectRef.current({
           matchId: res.matchId,
           peerId: req.requesterSessionId,
