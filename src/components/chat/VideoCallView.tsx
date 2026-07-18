@@ -22,6 +22,7 @@ import { DraggableSelfView } from "./DraggableSelfView";
 import { SpotlightTimer } from "./SpotlightTimer";
 import { PinButton } from "./PinButton";
 import { CallQualityIndicator } from "./CallQualityIndicator";
+import { AudioLevelIndicator } from "./AudioLevelIndicator";
 
 interface Props {
   ctx: ChatContext;
