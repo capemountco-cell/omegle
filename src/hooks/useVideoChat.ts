@@ -56,6 +56,8 @@ export interface ChatContext {
   /** True once a connection is taking unusually long (>8s) but still trying. */
   slowConnecting: boolean;
   cameraMode: CameraMode;
+  /** Latest network sample from the adaptive controller (in-call HUD). */
+  quality: AdaptiveSample | null;
 }
 
 interface Args {
