@@ -15,9 +15,24 @@ export function PermissionGate({ onGranted }: Props) {
   const request = async () => {
     setStatus("requesting");
     try {
+      // Request HD video + high-quality stereo audio. The browser picks the
+      // best supported profile; ideal/advanced values are hints, not hard
+      // requirements, so this stays compatible with lower-end devices.
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true,
+        video: {
+          width: { ideal: 1280, max: 1920 },
+          height: { ideal: 720, max: 1080 },
+          frameRate: { ideal: 30, max: 30 },
+          facingMode: "user",
+        },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: { ideal: 2 },
+          sampleRate: { ideal: 48000 },
+          sampleSize: { ideal: 16 },
+        },
       });
       onGranted(stream);
     } catch {
