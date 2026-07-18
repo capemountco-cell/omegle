@@ -66,7 +66,12 @@ export class WebRTCSession {
     };
 
     this.pc.onconnectionstatechange = () => {
-      opts.events.onConnectionState(this.pc.connectionState);
+      const state = this.pc.connectionState;
+      opts.events.onConnectionState(state);
+      if (state === "connected") this.startAdaptive();
+      else if (state === "failed" || state === "closed" || state === "disconnected") {
+        this.abr?.stop();
+      }
     };
 
     this.off = opts.signaling.onMessage((msg) => void this.handleSignal(msg));
