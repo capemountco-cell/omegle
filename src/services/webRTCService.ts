@@ -90,15 +90,76 @@ export class WebRTCSession {
   }
 
   async start() {
+    // Both sides ping "ready" until they hear one back. Realtime broadcasts
+    // are fire-and-forget with no backlog, so a bare offer sent right after
+    // subscribe can arrive before the peer's subscription is active and be
+    // lost forever — leaving one side seeing only their own camera.
+    this.startReadyPings();
     if (!this.opts.isCaller) return;
-    const offer = await this.pc.createOffer();
-    await this.pc.setLocalDescription(this.preferHighQualityAudio(offer));
+    // Caller waits until peer confirms readiness before sending the offer.
+    // If ready already arrived (fast peer), send immediately.
+    if (this.peerReady) await this.sendOffer();
+  }
+
+  private startReadyPings() {
+    const ping = () => {
+      if (this.closed || this.peerReady) return;
+      this.opts.signaling.send({
+        type: "ready",
+        from: this.opts.selfId,
+        to: this.opts.peerId,
+      });
+    };
+    ping();
+    this.readyPingTimer = window.setInterval(ping, 400);
+  }
+
+  private stopReadyPings() {
+    if (this.readyPingTimer !== null) {
+      window.clearInterval(this.readyPingTimer);
+      this.readyPingTimer = null;
+    }
+  }
+
+  private async sendOffer() {
+    if (this.closed || this.answered) return;
+    if (!this.lastOffer) {
+      const offer = await this.pc.createOffer();
+      const tuned = this.preferHighQualityAudio(offer);
+      await this.pc.setLocalDescription(tuned);
+      this.lastOffer = this.pc.localDescription ?? tuned;
+    }
     this.opts.signaling.send({
       type: "offer",
       from: this.opts.selfId,
       to: this.opts.peerId,
-      sdp: this.pc.localDescription ?? offer,
+      sdp: this.lastOffer,
     });
+    // Resend until an answer lands — covers the rare case where the peer
+    // subscribed after our ping but still missed the first offer.
+    if (this.offerRetryTimer === null) {
+      this.offerRetryTimer = window.setInterval(() => {
+        if (this.closed || this.answered) {
+          this.stopOfferRetry();
+          return;
+        }
+        if (this.lastOffer) {
+          this.opts.signaling.send({
+            type: "offer",
+            from: this.opts.selfId,
+            to: this.opts.peerId,
+            sdp: this.lastOffer,
+          });
+        }
+      }, 1200);
+    }
+  }
+
+  private stopOfferRetry() {
+    if (this.offerRetryTimer !== null) {
+      window.clearInterval(this.offerRetryTimer);
+      this.offerRetryTimer = null;
+    }
   }
 
   /** Bump target bitrate + frame rate on the video sender for a sharper feed. */
