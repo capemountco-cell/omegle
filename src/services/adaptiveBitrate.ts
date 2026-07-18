@@ -59,8 +59,28 @@ export interface AdaptiveEvent {
   rttMs: number;
 }
 
+export interface AdaptiveSample {
+  /** Current tier label (e.g. "720p30"). */
+  tier: string;
+  /** Ceiling bitrate for the current tier, bps. */
+  tierBitrate: number;
+  /** Measured outbound video bitrate over the last poll window, bps. */
+  bitrateBps: number;
+  /** Remote-reported fraction lost, 0..1. */
+  loss: number;
+  /** Round-trip time, ms. */
+  rttMs: number;
+  /** GCC estimate when available, bps. */
+  availableOutgoingBps: number | null;
+  /** Coarse health bucket for UI. */
+  health: "good" | "fair" | "poor";
+}
+
 export interface AdaptiveOptions {
+  /** Fires only when the video tier changes. Good for logs / toasts. */
   onChange?: (e: AdaptiveEvent) => void;
+  /** Fires on every poll tick with the latest measurement. */
+  onSample?: (s: AdaptiveSample) => void;
 }
 
 export class AdaptiveBitrateController {
@@ -208,6 +228,17 @@ export class AdaptiveBitrateController {
         rttMs,
       });
     }
+
+    // Per-tick sample for the in-call HUD.
+    this.opts.onSample?.({
+      tier: VIDEO_TIERS[this.tierIdx].label,
+      tierBitrate: VIDEO_TIERS[this.tierIdx].maxBitrate,
+      bitrateBps: sample.bitrateBps,
+      loss: fractionLost,
+      rttMs,
+      availableOutgoingBps,
+      health: bad ? "poor" : warn ? "fair" : "good",
+    });
   }
 
   private async applyVideoTier(tier: Tier) {

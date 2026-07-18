@@ -34,6 +34,7 @@ import {
   type SignalingAdapter,
 } from "@/services/supabaseSignalingService";
 import { WebRTCSession } from "@/services/webRTCService";
+import type { AdaptiveSample } from "@/services/adaptiveBitrate";
 import { attachPresence } from "@/services/presenceService";
 
 export type ChatState =
@@ -55,6 +56,8 @@ export interface ChatContext {
   /** True once a connection is taking unusually long (>8s) but still trying. */
   slowConnecting: boolean;
   cameraMode: CameraMode;
+  /** Latest network sample from the adaptive controller (in-call HUD). */
+  quality: AdaptiveSample | null;
 }
 
 interface Args {
@@ -81,6 +84,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     searchStartedAt: null,
     slowConnecting: false,
     cameraMode,
+    quality: null,
   });
 
   const matcherRef = useRef<SupabaseMatchmaker | null>(null);
@@ -244,6 +248,10 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
               );
             }
           },
+          onQualitySample: (s) => {
+            if (rtcRef.current !== rtc) return;
+            setCtx((c) => ({ ...c, quality: s }));
+          },
         },
       });
       rtcRef.current = rtc;
@@ -314,6 +322,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
             searchStartedAt: Date.now(),
             slowConnecting: false,
             cameraMode: cameraModeRef.current,
+            quality: null,
           });
 
           incrementChatsStarted();
@@ -391,6 +400,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
           searchStartedAt: Date.now(),
           slowConnecting: false,
           cameraMode: cameraModeRef.current,
+          quality: null,
         });
         await beginConnection(match, outgoing.stream, identity);
       } catch (err) {

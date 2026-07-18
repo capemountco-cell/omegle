@@ -1,6 +1,6 @@
 // Thin RTCPeerConnection wrapper. UI never touches RTCPeerConnection directly.
 import type { SignalingAdapter, SignalMessage } from "./supabaseSignalingService";
-import { AdaptiveBitrateController } from "./adaptiveBitrate";
+import { AdaptiveBitrateController, type AdaptiveSample } from "./adaptiveBitrate";
 
 const DEFAULT_ICE: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -16,6 +16,8 @@ export interface WebRTCEvents {
     loss: number;
     rttMs: number;
   }) => void;
+  /** Every ~1.5s while the call is up. Drives the in-call quality HUD. */
+  onQualitySample?: (s: AdaptiveSample) => void;
 }
 
 export interface WebRTCOptions {
@@ -188,6 +190,9 @@ export class WebRTCSession {
           `[webrtc/abr] → ${info.tier} (${Math.round(info.bitrate / 1000)}kbps, loss=${(info.loss * 100).toFixed(1)}%, rtt=${Math.round(info.rttMs)}ms)`,
         );
         this.opts.events.onQualityChange?.(info);
+      },
+      onSample: (s) => {
+        this.opts.events.onQualitySample?.(s);
       },
     });
     this.abr.start();
