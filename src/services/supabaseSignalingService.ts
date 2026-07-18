@@ -19,7 +19,9 @@ export type SignalMessage =
   | { type: "reveal:ack"; from: string; to: string; id: string }
   | { type: "reveal:accept"; from: string; to: string; id: string }
   | { type: "reveal:decline"; from: string; to: string; id: string }
-  | { type: "reveal:cancel"; from: string; to: string; id: string };
+  | { type: "reveal:cancel"; from: string; to: string; id: string }
+  // Lightweight emoji reaction broadcast to the peer.
+  | { type: "reaction"; from: string; to: string; emoji: string };
 
 export interface SignalingAdapter {
   connect(selfId: string): Promise<void>;
