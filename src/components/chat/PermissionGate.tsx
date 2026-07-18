@@ -15,10 +15,31 @@ export function PermissionGate({ onGranted }: Props) {
   const request = async () => {
     setStatus("requesting");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true,
-      });
+      // Ask for a defined 720p@30 stream with echo/noise processing so audio is
+      // clean and the encoder has a sane target. Fall back to a bare request if
+      // the device can't satisfy the constraints.
+      const preferred: MediaStreamConstraints = {
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30, max: 30 },
+          facingMode: "user",
+        },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      };
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(preferred);
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true,
+        });
+      }
       onGranted(stream);
     } catch {
       setStatus("denied");

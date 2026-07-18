@@ -34,6 +34,7 @@ import {
 } from "@/services/supabaseSignalingService";
 import { WebRTCSession } from "@/services/webRTCService";
 import { attachPresence } from "@/services/presenceService";
+import { getIceServers } from "@/lib/iceServers";
 
 export type ChatState =
   | "idle"
@@ -269,11 +270,15 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
 
       setCtx((c) => ({ ...c, state: "connecting" }));
 
+      // Resolve ICE servers (STUN + TURN relay) before opening the connection.
+      const iceServers = await getIceServers();
+
       const rtc = new WebRTCSession({
         selfId: identity.sessionId,
         peerId: match.peerId,
         isCaller: match.isCaller,
         localStream: outgoing,
+        iceServers,
         signaling,
         events: {
           onRemoteStream: (remote) => {
