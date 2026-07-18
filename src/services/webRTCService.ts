@@ -191,6 +191,9 @@ export class WebRTCSession {
         );
         this.opts.events.onQualityChange?.(info);
       },
+      onSample: (s) => {
+        this.opts.events.onQualitySample?.(s);
+      },
     });
     this.abr.start();
   }
