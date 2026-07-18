@@ -396,6 +396,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
           searchStartedAt: Date.now(),
           slowConnecting: false,
           cameraMode: cameraModeRef.current,
+          quality: null,
         });
         await beginConnection(match, outgoing.stream, identity);
       } catch (err) {
