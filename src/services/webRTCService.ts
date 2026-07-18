@@ -207,6 +207,8 @@ export class WebRTCSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    this.abr?.stop();
+    this.abr = null;
     try {
       this.opts.signaling.send({
         type: "bye",
