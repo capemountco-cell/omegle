@@ -172,12 +172,12 @@ export class WebRTCSession {
       if (msg.type === "offer") {
         await this.pc.setRemoteDescription(msg.sdp);
         const answer = await this.pc.createAnswer();
-        await this.pc.setLocalDescription(answer);
+        await this.pc.setLocalDescription(this.preferHighQualityAnswer(answer));
         this.opts.signaling.send({
           type: "answer",
           from: this.opts.selfId,
           to: this.opts.peerId,
-          sdp: answer,
+          sdp: this.pc.localDescription ?? answer,
         });
       } else if (msg.type === "answer") {
         await this.pc.setRemoteDescription(msg.sdp);
