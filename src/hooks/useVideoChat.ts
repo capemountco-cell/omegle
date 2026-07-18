@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { assertInvariant } from "@/lib/invariants";
 import type { GuestFilters } from "@/lib/guestSession";
 import {
   incrementChatsStarted,
