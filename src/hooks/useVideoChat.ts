@@ -84,6 +84,7 @@ export function useVideoChat({ localStream, filters, cameraMode }: Args) {
     searchStartedAt: null,
     slowConnecting: false,
     cameraMode,
+    quality: null,
   });
 
   const matcherRef = useRef<SupabaseMatchmaker | null>(null);
