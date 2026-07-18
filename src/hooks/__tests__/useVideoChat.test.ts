@@ -30,14 +30,6 @@ vi.mock("@/services/supabaseMatchmakingService", () => ({
   },
 }));
 
-let matcherFindMatch = vi.fn();
-let matcherCancel = vi.fn(async () => {});
-vi.mock("@/services/supabaseMatchmakingService", () => ({
-  SupabaseMatchmaker: class {
-    findMatch = (...a: unknown[]) => matcherFindMatch(...a);
-    cancel = () => matcherCancel();
-  },
-}));
 
 const signalingConnect = vi.fn(async () => {});
 const signalingDisconnect = vi.fn();
