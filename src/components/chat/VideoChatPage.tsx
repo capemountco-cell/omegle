@@ -393,7 +393,12 @@ function Landing({ onStart }: { onStart: () => void }) {
           <img
             src={omegleLogoAsset.url}
             alt="Omegle"
+            width={396}
+            height={172}
+            decoding="async"
+            fetchPriority="high"
             className="h-8 w-auto select-none"
+            style={{ aspectRatio: "396 / 172" }}
             draggable={false}
           />
           <div className="flex items-center gap-2">
