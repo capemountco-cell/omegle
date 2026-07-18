@@ -4,6 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 export type SignalMessage =
+  // "ready" is a lightweight presence ping so the caller doesn't send the SDP
+  // offer before the callee has finished subscribing to the broadcast channel.
+  // Realtime broadcasts are NOT queued for late subscribers — without this,
+  // the very first offer is silently dropped and the call never connects.
+  | { type: "ready"; from: string; to: string }
   | { type: "offer"; from: string; to: string; sdp: RTCSessionDescriptionInit }
   | { type: "answer"; from: string; to: string; sdp: RTCSessionDescriptionInit }
   | { type: "ice"; from: string; to: string; candidate: RTCIceCandidateInit }
