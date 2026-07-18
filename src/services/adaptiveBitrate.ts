@@ -37,10 +37,13 @@ const VIDEO_TIERS: Tier[] = [
 const AUDIO_HI = 128_000;
 const AUDIO_LO = 24_000;
 
-const POLL_MS = 2000;
-// How many consecutive "bad" (or "good") samples before we change tier.
-const BAD_HITS_TO_DEGRADE = 2;
-const GOOD_HITS_TO_UPGRADE = 4;
+const POLL_MS = 1500;
+// Degrade fast (one bad sample is enough on severe congestion), recover slow
+// to avoid oscillation. A "hold" window after a downgrade prevents immediate
+// re-upgrade thrash.
+const BAD_HITS_TO_DEGRADE = 1;
+const GOOD_HITS_TO_UPGRADE = 5;
+const COOLDOWN_AFTER_DEGRADE_MS = 8000;
 
 interface Sample {
   bitrateBps: number;
