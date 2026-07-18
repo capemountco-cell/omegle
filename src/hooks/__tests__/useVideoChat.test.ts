@@ -257,10 +257,10 @@ describe("useVideoChat state machine", () => {
     });
     await flush();
     // recoverToSearch → startSearching → succeed with the default findMatch.
-    await waitFor(() =>
-      expect(["searching", "matched", "connecting", "connected"]).toContain(
-        result.current.ctx.state,
-      ),
+    // Advance a tick so the async recover chain settles.
+    await flush();
+    expect(["searching", "matched", "connecting", "connected"]).toContain(
+      result.current.ctx.state,
     );
     expect(result.current.ctx.state).not.toBe("error");
     // release_stale_matches was invoked to clear ghost server-side state.
