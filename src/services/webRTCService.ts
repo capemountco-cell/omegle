@@ -152,14 +152,18 @@ export class WebRTCSession {
    */
   async replaceVideoTrack(track: MediaStreamTrack | null) {
     if (this.closed) return;
-    const sender = this.pc
-      .getSenders()
-      .find((s) => s.track?.kind === "video");
+    let sender = this.pc.getSenders().find((s) => s.track?.kind === "video");
     if (sender) {
       await sender.replaceTrack(track);
     } else if (track) {
-      this.pc.addTrack(track);
+      sender = this.pc.addTrack(track);
     }
+    if (sender && track) await this.tuneVideoSender(sender);
+  }
+
+  /** Apply the same SDP + fmtp tweak on the callee side. */
+  private preferHighQualityAnswer(desc: RTCSessionDescriptionInit) {
+    return this.preferHighQualityAudio(desc);
   }
 
   private async handleSignal(msg: SignalMessage) {
