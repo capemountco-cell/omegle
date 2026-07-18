@@ -71,6 +71,7 @@ export class AdaptiveBitrateController {
   private lastBytesSent = 0;
   private lastSampleAt = 0;
   private stopped = false;
+  private lastDegradeAt = 0;
 
   constructor(
     private pc: RTCPeerConnection,
