@@ -29,11 +29,14 @@ export class WebRTCSession {
   constructor(private opts: WebRTCOptions) {
     this.pc = new RTCPeerConnection({
       iceServers: opts.iceServers ?? DEFAULT_ICE,
+      bundlePolicy: "max-bundle",
     });
 
     // Local tracks
     opts.localStream.getTracks().forEach((track) => {
-      this.pc.addTrack(track, opts.localStream);
+      const sender = this.pc.addTrack(track, opts.localStream);
+      if (track.kind === "video") void this.tuneVideoSender(sender);
+      if (track.kind === "audio") void this.tuneAudioSender(sender);
     });
 
     // Remote stream aggregation
@@ -64,13 +67,82 @@ export class WebRTCSession {
   async start() {
     if (!this.opts.isCaller) return;
     const offer = await this.pc.createOffer();
-    await this.pc.setLocalDescription(offer);
+    await this.pc.setLocalDescription(this.preferHighQualityAudio(offer));
     this.opts.signaling.send({
       type: "offer",
       from: this.opts.selfId,
       to: this.opts.peerId,
-      sdp: offer,
+      sdp: this.pc.localDescription ?? offer,
     });
+  }
+
+  /** Bump target bitrate + frame rate on the video sender for a sharper feed. */
+  private async tuneVideoSender(sender: RTCRtpSender) {
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) {
+        params.encodings = [{}];
+      }
+      params.encodings.forEach((enc) => {
+        enc.maxBitrate = 2_500_000; // ~2.5 Mbps for 720p30
+        enc.maxFramerate = 30;
+        // Prefer motion clarity over hard resolution downgrades.
+        (enc as RTCRtpEncodingParameters).networkPriority = "high";
+        (enc as RTCRtpEncodingParameters).priority = "high";
+      });
+      params.degradationPreference = "balanced";
+      await sender.setParameters(params);
+    } catch {
+      /* older browsers — safe to ignore */
+    }
+  }
+
+  /** Raise Opus bitrate for clearer voice. */
+  private async tuneAudioSender(sender: RTCRtpSender) {
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) {
+        params.encodings = [{}];
+      }
+      params.encodings.forEach((enc) => {
+        enc.maxBitrate = 128_000; // 128 kbps stereo Opus
+        (enc as RTCRtpEncodingParameters).networkPriority = "high";
+        (enc as RTCRtpEncodingParameters).priority = "high";
+      });
+      await sender.setParameters(params);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Enable stereo + higher bitrate on Opus via SDP fmtp tweak. */
+  private preferHighQualityAudio(
+    desc: RTCSessionDescriptionInit,
+  ): RTCSessionDescriptionInit {
+    if (!desc.sdp) return desc;
+    const lines = desc.sdp.split("\r\n");
+    const opusPt = (() => {
+      for (const l of lines) {
+        const m = l.match(/^a=rtpmap:(\d+) opus\/48000/i);
+        if (m) return m[1];
+      }
+      return null;
+    })();
+    if (!opusPt) return desc;
+    const fmtpIdx = lines.findIndex((l) => l.startsWith(`a=fmtp:${opusPt} `));
+    const extras =
+      "stereo=1;sprop-stereo=1;maxaveragebitrate=128000;maxplaybackrate=48000;useinbandfec=1;usedtx=0";
+    if (fmtpIdx >= 0) {
+      lines[fmtpIdx] = `${lines[fmtpIdx]};${extras}`;
+    } else {
+      const rtpmapIdx = lines.findIndex((l) =>
+        l.startsWith(`a=rtpmap:${opusPt} `),
+      );
+      if (rtpmapIdx >= 0) {
+        lines.splice(rtpmapIdx + 1, 0, `a=fmtp:${opusPt} ${extras}`);
+      }
+    }
+    return { type: desc.type, sdp: lines.join("\r\n") };
   }
 
   /**
