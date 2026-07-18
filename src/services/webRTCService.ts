@@ -35,6 +35,16 @@ export class WebRTCSession {
   private off: () => void;
   private closed = false;
   private abr: AdaptiveBitrateController | null = null;
+  // Ready-handshake + offer-retry state. Realtime broadcasts have no backlog,
+  // so we ping "ready" until the peer answers with its own ready, and the
+  // caller re-sends the offer periodically until an answer arrives.
+  private peerReady = false;
+  private answered = false;
+  private readyPingTimer: number | null = null;
+  private offerRetryTimer: number | null = null;
+  private lastOffer: RTCSessionDescriptionInit | null = null;
+  private pendingIce: RTCIceCandidateInit[] = [];
+  private hasRemoteDesc = false;
 
   constructor(private opts: WebRTCOptions) {
     this.pc = new RTCPeerConnection({
