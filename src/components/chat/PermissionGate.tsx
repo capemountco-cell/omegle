@@ -26,14 +26,45 @@ export function PermissionGate({ onGranted }: Props) {
           facingMode: "user",
         },
         audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          channelCount: { ideal: 2 },
+          // Standard MediaTrackConstraints — request the strongest DSP the
+          // browser supports. Voice-focused: mono at 48 kHz gives WebRTC the
+          // cleanest input for Opus + the built-in AEC/NS/AGC pipeline.
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
+          channelCount: { ideal: 1 },
           sampleRate: { ideal: 48000 },
           sampleSize: { ideal: 16 },
+          // Chromium-specific hints (safe to include; ignored elsewhere).
+          // Enables the higher-quality NS2 / AGC2 / typing-noise pipeline.
+          ...({
+            googEchoCancellation: true,
+            googEchoCancellation2: true,
+            googNoiseSuppression: true,
+            googNoiseSuppression2: true,
+            googAutoGainControl: true,
+            googAutoGainControl2: true,
+            googHighpassFilter: true,
+            googTypingNoiseDetection: true,
+            googAudioMirroring: false,
+          } as MediaTrackConstraints),
         },
       });
+
+      // Re-assert on the live track in case the initial capture negotiated
+      // relaxed defaults (some browsers do). Failures here are non-fatal.
+      const [audioTrack] = stream.getAudioTracks();
+      if (audioTrack) {
+        try {
+          await audioTrack.applyConstraints({
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          });
+        } catch {
+          /* ignore — browser kept defaults */
+        }
+      }
       onGranted(stream);
     } catch {
       setStatus("denied");
