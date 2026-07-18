@@ -11,7 +11,7 @@
  *  3. "Try again" cleanup:   startSearching from ended state releases refs
  *  4. PIN direct-join fail:  connectToMatch throws → recovers to searching
  */
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---- Module mocks (must be declared before importing the hook) ------------
