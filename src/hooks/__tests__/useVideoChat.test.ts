@@ -162,9 +162,7 @@ describe("useVideoChat state machine", () => {
 
     // findMatch resolved → beginConnection → connecting
     expect(result.current.ctx.match?.matchId).toBe("match-1");
-    await waitFor(() =>
-      expect(["connecting", "matched"]).toContain(result.current.ctx.state),
-    );
+    expect(["connecting", "matched"]).toContain(result.current.ctx.state);
 
     // Simulate WebRTC signalling: peer becomes connected.
     expect(lastRtc).not.toBeNull();
