@@ -180,7 +180,12 @@ export function VideoCallView({
 
         <SpotlightTimer compact />
 
-        {state === "connected" && <CallQualityIndicator sample={ctx.quality} />}
+        {state === "connected" && (
+          <div className="flex items-center gap-2">
+            <CallQualityIndicator sample={ctx.quality} />
+            <AudioLevelIndicator stream={localStream} muted={muted} />
+          </div>
+        )}
 
 
 
