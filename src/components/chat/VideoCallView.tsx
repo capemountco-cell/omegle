@@ -179,7 +179,7 @@ export function VideoCallView({
 
         <SpotlightTimer compact />
 
-        {state === "connected" && <CallQualityIndicator sample={ctx.quality} />
+        {state === "connected" && <CallQualityIndicator sample={ctx.quality} />}
 
 
 
