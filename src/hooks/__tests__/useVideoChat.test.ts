@@ -16,9 +16,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---- Module mocks (must be declared before importing the hook) ------------
 
-const rpcSpy = vi.fn(async () => ({ data: null, error: null }));
+const rpcSpy = vi.fn(async (..._args: unknown[]) => ({ data: null, error: null }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { rpc: (...args: unknown[]) => rpcSpy(...args) },
+}));
+
+let matcherFindMatch: (...args: unknown[]) => Promise<unknown> = vi.fn();
+let matcherCancel: () => Promise<void> = vi.fn(async () => {});
+vi.mock("@/services/supabaseMatchmakingService", () => ({
+  SupabaseMatchmaker: class {
+    findMatch = (...a: unknown[]) => matcherFindMatch(...a);
+    cancel = () => matcherCancel();
+  },
 }));
 
 let matcherFindMatch = vi.fn();
