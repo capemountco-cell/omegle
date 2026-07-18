@@ -16,6 +16,8 @@ export interface WebRTCEvents {
     loss: number;
     rttMs: number;
   }) => void;
+  /** Every ~1.5s while the call is up. Drives the in-call quality HUD. */
+  onQualitySample?: (s: AdaptiveSample) => void;
 }
 
 export interface WebRTCOptions {
