@@ -34,6 +34,7 @@ import {
   type SignalingAdapter,
 } from "@/services/supabaseSignalingService";
 import { WebRTCSession } from "@/services/webRTCService";
+import type { AdaptiveSample } from "@/services/adaptiveBitrate";
 import { attachPresence } from "@/services/presenceService";
 
 export type ChatState =
