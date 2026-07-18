@@ -179,6 +179,21 @@ export class WebRTCSession {
     return this.preferHighQualityAudio(desc);
   }
 
+  /** Kick off adaptive-bitrate polling. Idempotent. */
+  private startAdaptive() {
+    if (this.abr || this.closed) return;
+    this.abr = new AdaptiveBitrateController(this.pc, {
+      onChange: (info) => {
+        console.info(
+          `[webrtc/abr] → ${info.tier} (${Math.round(info.bitrate / 1000)}kbps, loss=${(info.loss * 100).toFixed(1)}%, rtt=${Math.round(info.rttMs)}ms)`,
+        );
+        this.opts.events.onQualityChange?.(info);
+      },
+    });
+    this.abr.start();
+  }
+
+
   private async handleSignal(msg: SignalMessage) {
     if (this.closed || msg.from !== this.opts.peerId) return;
     try {
