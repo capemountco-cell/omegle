@@ -179,6 +179,8 @@ export function VideoCallView({
 
         <SpotlightTimer compact />
 
+        {state === "connected" && <CallQualityIndicator sample={ctx.quality} />
+
 
 
         {cameraMode === "privacy" && state === "connected" && (
