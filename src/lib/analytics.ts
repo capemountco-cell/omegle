@@ -20,7 +20,8 @@ export type AnalyticsEvent =
   | "wallet_opened"
   | "spotlight_clicked"
   | "coins_checkout_started"
-  | "coins_checkout_completed";
+  | "coins_checkout_completed"
+  | "invariant_violation";
 
 type SafeParams = Record<string, string | number | boolean | undefined>;
 
