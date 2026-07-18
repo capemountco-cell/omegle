@@ -9,11 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as MicCheckRouteImport } from './routes/mic-check'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiModerateSessionRouteImport } from './routes/api/moderate-session'
 import { Route as ApiCreateCheckoutRouteImport } from './routes/api/create-checkout'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
+const MicCheckRoute = MicCheckRouteImport.update({
+  id: '/mic-check',
+  path: '/mic-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -37,12 +43,14 @@ const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/mic-check': typeof MicCheckRoute
   '/api/create-checkout': typeof ApiCreateCheckoutRoute
   '/api/moderate-session': typeof ApiModerateSessionRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/mic-check': typeof MicCheckRoute
   '/api/create-checkout': typeof ApiCreateCheckoutRoute
   '/api/moderate-session': typeof ApiModerateSessionRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
@@ -50,6 +58,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/mic-check': typeof MicCheckRoute
   '/api/create-checkout': typeof ApiCreateCheckoutRoute
   '/api/moderate-session': typeof ApiModerateSessionRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
@@ -58,18 +67,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/mic-check'
     | '/api/create-checkout'
     | '/api/moderate-session'
     | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/mic-check'
     | '/api/create-checkout'
     | '/api/moderate-session'
     | '/api/public/stripe-webhook'
   id:
     | '__root__'
     | '/'
+    | '/mic-check'
     | '/api/create-checkout'
     | '/api/moderate-session'
     | '/api/public/stripe-webhook'
@@ -77,6 +89,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  MicCheckRoute: typeof MicCheckRoute
   ApiCreateCheckoutRoute: typeof ApiCreateCheckoutRoute
   ApiModerateSessionRoute: typeof ApiModerateSessionRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
@@ -84,6 +97,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/mic-check': {
+      id: '/mic-check'
+      path: '/mic-check'
+      fullPath: '/mic-check'
+      preLoaderRoute: typeof MicCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -117,6 +137,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  MicCheckRoute: MicCheckRoute,
   ApiCreateCheckoutRoute: ApiCreateCheckoutRoute,
   ApiModerateSessionRoute: ApiModerateSessionRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
