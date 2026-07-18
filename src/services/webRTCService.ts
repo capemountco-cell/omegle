@@ -1,5 +1,6 @@
 // Thin RTCPeerConnection wrapper. UI never touches RTCPeerConnection directly.
 import type { SignalingAdapter, SignalMessage } from "./supabaseSignalingService";
+import { AdaptiveBitrateController } from "./adaptiveBitrate";
 
 const DEFAULT_ICE: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -9,6 +10,12 @@ const DEFAULT_ICE: RTCIceServer[] = [
 export interface WebRTCEvents {
   onRemoteStream: (stream: MediaStream) => void;
   onConnectionState: (state: RTCPeerConnectionState) => void;
+  onQualityChange?: (info: {
+    tier: string;
+    bitrate: number;
+    loss: number;
+    rttMs: number;
+  }) => void;
 }
 
 export interface WebRTCOptions {
@@ -25,6 +32,7 @@ export class WebRTCSession {
   private pc: RTCPeerConnection;
   private off: () => void;
   private closed = false;
+  private abr: AdaptiveBitrateController | null = null;
 
   constructor(private opts: WebRTCOptions) {
     this.pc = new RTCPeerConnection({
