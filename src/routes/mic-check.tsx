@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/mic-check")({
   head: () => ({
     meta: [
-      { title: "Mic Diagnostics — Vidmate" },
+      { title: "Mic Diagnostics — Omegle" },
       {
         name: "description",
         content:
