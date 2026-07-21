@@ -77,25 +77,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vidmate — Random Video Chat" },
+      { title: "Omegle — Random Video Chat" },
       {
         name: "description",
         content:
           "Meet people around the world instantly. Anonymous, 18+, no account required.",
       },
-      { property: "og:title", content: "Vidmate — Random Video Chat" },
-      {
-        property: "og:description",
-        content: "Anonymous random video chat. Guest-first, safety-focused.",
-      },
+      { property: "og:title", content: "Omegle — Random Video Chat" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Vidmate — Random Video Chat" },
-      { name: "description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
+      { name: "twitter:title", content: "Omegle — Random Video Chat" },
       { property: "og:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
       { name: "twitter:description", content: "Meet people around the world instantly. Anonymous, 18+, no account required." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/JlUsEWViLFaUf15OG1gH2yd00yC3/social-images/social-1783415680238-nhnog-image.png.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/JlUsEWViLFaUf15OG1gH2yd00yC3/social-images/social-1783415680238-nhnog-image.png.webp" },
+      { property: "og:image", content: "/og-omegle.png" },
+      { name: "twitter:image", content: "/og-omegle.png" },
     ],
     links: [
       {
@@ -103,6 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
     scripts: [
       {
